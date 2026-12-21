@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.9`
+**Current version:** `v2.1.11`
 
 ### Shared processing indicator
 
@@ -327,11 +327,11 @@ Desktop\Hardware_Report_YYYY-MM-DD_HH-MM.html
 
 ---
 
-### Compact navigation and details on demand
+### Grouped list and anti-cheat compatibility
 
-Eight categories provide direct access to all 35 options. **Windows & Lighting** combines the former UI/Visual and Dynamic Lighting groups. Compact rows show the target, configuration status, risk, restart requirement and manual opt-in marker. **All settings** provides the complete list; **Selected** gathers pending changes across categories. Opening the module makes no automatic selections.
+All 35 tweaks appear in one scrolling list under eight headings. Each row shows target status, pending selection, tweak name, risk and compact indicators for restart, opt-in and anti-cheat conflicts. Details and Reset remain present on every row; Reset is disabled when it cannot be used.
 
-Search matches names, categories and technical explanations across all categories; the status filter narrows results further. Category buttons clear a search, while the visible status filter remains active. Category/search/filter changes preserve pending choices. **Details** opens a side pane in wide workspaces or a full-width detail page in smaller ones. Close details or press Escape to return. Plain-English explanations, expected effects and Apply/Reset notes remain available; longer explanations and technical details start collapsed. Applied/unavailable rows still allow Details.
+**Find next** jumps to a name or technical match and can use the chosen status to narrow the matches. All rows remain in the list. **Details** opens a separate dialog with explanations, configuration status, effects and reset conditions.
 
 | Status | Meaning |
 |---|---|
@@ -343,9 +343,9 @@ Search matches names, categories and technical explanations across all categorie
 
 Risk is not a benefit rating. Checkboxes select pending changes, rather than acting as an on/off-state indicator. Optional input/USB controls remain manual opt-in. The fixed action bar opens **Review changes**, listing every selected target, expected effect, risk, restart requirement, shared/reset consequences and backup choices before **Apply reviewed changes**. Existing high-risk/accessibility confirmations and backup-failure gates still apply. No configuration Apply/Check/Reset scripts or risk/opt-in/mutual-exclusion rules were changed for this layout.
 
-PC details remain visible above search. **Profiles** groups load/save commands in separate highlighted rows with a divider and no icon gutter. **Tools & backup** permanently displays backup preferences, bulk selection, Recheck and Reset without an expander. **Backup options** focuses the first backup preference. **Activity log** stays visible with a fixed three-line text viewport; scroll to read earlier messages. Risk labels use green/orange/red for LOW/MODERATE/HIGH, configuration status uses a larger font, and **Details**/**Reset** share a horizontal row. The optional pointer-speed and local-update controls remain under a collapsed section in **Input & USB**; pointer speed still uses its separate explicit Apply/Reset buttons.
+The fixed toolbar groups backup preferences, selection, anti-cheat, profiles and maintenance. Profile Load and Save are separate buttons. The activity log shows up to three lines at a time. Pointer speed and local Windows Update tools are available below the tweak list.
 
-The settings list scrolls independently while navigation and actions stay in the viewport. Narrow workspaces use a category picker and wrapping action controls. Layout tests exercise 540/900/1280-pixel workspaces in both themes, short viewports, search, persistent selection, review cancellation and the actual shell container with synthetic states. These tests do not change Windows settings. The screenshot above illustrates the workspace using synthetic configuration states.
+**Deselect FACEIT conflicts** and **Deselect VALORANT conflicts** remove pending **Memory integrity → Off** and **VBS → Off** changes. Both vendors can require these protections. The log identifies matching OFF targets that are already recorded as applied. The buttons operate only on pending selections and do not verify game readiness. After loading a profile or using bulk selection, run the relevant compatibility action again. Check the client message for TPM 2.0, Secure Boot, virtualization/IOMMU and other device-specific requirements. [FACEIT requirements](https://support.faceit.com/hc/en-us/articles/12452232454940-Enabling-Security-Requirements) · [FACEIT VBS and IOMMU FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556-Windows-Security-Requirements-FAQ) · [Riot Vanguard requirements](https://support.riotgames.com/en-us/riot/performance/vanguard-security-requirements)
 
 Technical wording was checked against the source operations and relevant Microsoft documentation: [memory integrity](https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity), [MMCSS](https://learn.microsoft.com/en-us/windows/win32/procthread/multimedia-class-scheduler-service), [USB selective suspend](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/usb-selective-suspend), [windowed-games optimization](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Readback still does not prove runtime activation or a game-performance improvement.
 
@@ -846,7 +846,11 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.9 (Current) - 2026-11-18
+## v2.1.11 (Current) - 2026-12-21
+- Show all Gaming Optimizer tweaks in a single grouped list with compact rows and persistent command buttons.
+- Deselect documented HVCI/VBS conflicts from the FACEIT or VALORANT selection.
+
+## v2.1.9 (Previous) - 2026-11-18
 - Keep Gaming Optimizer Tools & backup permanently visible without an expander; retain the backup shortcut as a focus action.
 
 ## v2.1.8 (Previous) - 2026-11-18
@@ -986,7 +990,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.9 • November 2026
+Version 2.1.11 • December 2026
 
 ---
 

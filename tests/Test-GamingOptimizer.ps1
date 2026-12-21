@@ -9,7 +9,7 @@ if ($parseErrors.Count) { throw ($parseErrors.Message -join '; ') }
 foreach ($name in @('GO-GetReg', 'GO-SetDW', 'GO-TestDWord', 'GO-ApplyVerifiedTweak', 'GO-IsRecommended',
     'GO-RenderList', 'GO-ApplyRecommendedPreselection', 'GO-HandleMutex', 'GO-UpdateApplyState',
     'GO-GetRiskColor', 'GO-GetRiskLabel', 'GO-GetTweakState', 'GO-GetStateSnapshot', 'GO-SelectTweaks',
-    'GO-NewText', 'GO-AddDescriptionSection', 'GO-GetPresentationState', 'GO-GetCategory', 'GO-GetRowTitle', 'GO-ApplyFilter', 'GO-FillDetails',
+    'GO-NewText', 'GO-AddDescriptionSection', 'GO-GetPresentationState', 'GO-GetCategory', 'GO-GetRowTitle', 'GO-FillDetails',
     'GO-GetProfileSelection', 'GO-ApplyProfileSelection')) {
     $definition = $ast.Find({ param($node)
         $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Global:$name"

@@ -22,79 +22,65 @@ Register-PowerToolsModule `
                 Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}">
             <TextBlock x:Name="HardwareText" Text="Detecting hardware..." FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource DynTextMid}"/>
         </Border>
-        <TextBlock Text="Search all 35 settings" Foreground="{DynamicResource DynTextMid}" FontSize="11" Margin="0,0,0,4"/>
-        <Grid Margin="0,0,0,8">
-            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" MinHeight="32" Padding="9,5" Margin="0,0,8,0"
-                     Background="{DynamicResource DynInputBg}" Foreground="{DynamicResource DynInputFg}"
-                     BorderBrush="{DynamicResource DynInputBorder}" ToolTip="Search all 35 settings, including technical terms"
-                     AutomationProperties.Name="Search all settings"/>
-            <Button x:Name="ClearSearchBtn" Grid.Column="1" Content="Clear search" Style="{DynamicResource SecondaryButton}" Padding="10,5"/>
-        </Grid>
-        <WrapPanel Margin="0,0,0,8">
-            <TextBlock Text="Show:" Foreground="{DynamicResource DynTextMid}" VerticalAlignment="Center" Margin="0,0,6,4"/>
-            <ComboBox x:Name="StatusFilter" MinWidth="135" Margin="0,0,8,4" SelectedIndex="0" AutomationProperties.Name="Filter by configuration status">
-                <ComboBoxItem Content="All statuses" Tag="All"/><ComboBoxItem Content="Not applied" Tag="MISSING"/>
+        <Border x:Name="ToolsPanel" Padding="8,4" Margin="0,0,0,6" CornerRadius="6" BorderThickness="1"
+                Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}">
+            <StackPanel>
+                <WrapPanel Margin="0,0,0,2">
+                    <TextBlock Text="Backup" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                    <CheckBox x:Name="CbRestorePoint" Content="Restore point" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,3,14,3"/>
+                    <CheckBox x:Name="CbRegBackup" Content="Export registry" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,3,14,3"/>
+                    <CheckBox x:Name="CbAutoReboot" Content="Prompt for reboot" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,3,14,3"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,2">
+                    <TextBlock Text="Selection" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                    <Button x:Name="SelectAllBtn" Content="Select standard" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectMissingBtn" Content="Select missing" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectSafeBtn" Content="Select low risk" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectNoneBtn" Content="Clear selection" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,2">
+                    <TextBlock Text="Anti-cheat" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                    <Button x:Name="FaceitBtn" Content="Deselect FACEIT conflicts" ToolTip="Remove pending changes that turn off memory integrity or VBS." Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="ValorantBtn" Content="Deselect VALORANT conflicts" ToolTip="Remove pending changes that turn off memory integrity or VBS for Vanguard." Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                </WrapPanel>
+                <WrapPanel Margin="0,0,0,2">
+                    <TextBlock Text="Profiles" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                    <Button x:Name="LoadProfileBtn" Content="Load profile" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SaveProfileBtn" Content="Save profile" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                </WrapPanel>
+                <WrapPanel>
+                    <TextBlock Text="Maintenance" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                    <Button x:Name="RecheckBtn" Content="Recheck status" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="RevertBtn" Content="Reset managed settings" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+        <Grid Margin="0,0,0,6">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" Padding="7,4" Margin="0,0,5,0" ToolTip="Find a tweak by name or technical term" AutomationProperties.Name="Find a tweak"
+                     Background="{DynamicResource DynInputBg}" Foreground="{DynamicResource DynInputFg}" BorderBrush="{DynamicResource DynInputBorder}"/>
+            <ComboBox x:Name="StatusFilter" Grid.Column="1" MinWidth="104" Margin="0,0,5,0" SelectedIndex="0" AutomationProperties.Name="Search by configuration status">
+                <ComboBoxItem Content="Any status" Tag="All"/><ComboBoxItem Content="Not applied" Tag="MISSING"/>
                 <ComboBoxItem Content="Applied" Tag="APPLIED"/><ComboBoxItem Content="Alternative" Tag="ALTERNATIVE"/>
                 <ComboBoxItem Content="Unavailable" Tag="UNAVAILABLE"/><ComboBoxItem Content="Check error" Tag="CHECK ERROR"/>
             </ComboBox>
-            <ComboBox x:Name="CategoryPicker" Visibility="Collapsed" MinWidth="175" Margin="0,0,8,4" AutomationProperties.Name="Settings category"/>
-            <Button x:Name="ProfilesBtn" Content="Profiles ▾" Style="{DynamicResource SecondaryButton}" Padding="10,4" Margin="0,0,6,4"/>
-        </WrapPanel>
-        <Border x:Name="ToolsPanel" Padding="8,4" Margin="0,0,0,8" CornerRadius="6" BorderThickness="1"
-                Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}">
-                <StackPanel>
-                    <TextBlock Text="Tools &amp; backup" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}" Margin="0,0,0,4"/>
-                    <WrapPanel Margin="0,0,0,2">
-                        <CheckBox x:Name="CbRestorePoint" Content="Create restore point" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,0,16,6"/>
-                        <CheckBox x:Name="CbRegBackup" Content="Export registry (.reg)" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,0,16,6"/>
-                        <CheckBox x:Name="CbAutoReboot" Content="Prompt for reboot" IsChecked="True" Foreground="{DynamicResource DynTextDark}" Margin="0,0,16,6"/>
-                    </WrapPanel>
-                    <WrapPanel>
-                        <Button x:Name="SelectAllBtn" Content="Select all standard" Style="{DynamicResource SecondaryButton}" Padding="8,4" Margin="0,0,6,4"/>
-                        <Button x:Name="SelectMissingBtn" Content="Select missing standard" Style="{DynamicResource SecondaryButton}" Padding="8,4" Margin="0,0,6,4"/>
-                        <Button x:Name="SelectSafeBtn" Content="Select low risk" Style="{DynamicResource SecondaryButton}" Padding="8,4" Margin="0,0,6,4"/>
-                        <Button x:Name="RecheckBtn" Content="Recheck all" Style="{DynamicResource SecondaryButton}" Padding="8,4" Margin="0,0,6,4"/>
-                        <Button x:Name="RevertBtn" Content="Reset managed settings" Style="{DynamicResource SecondaryButton}" Padding="8,4" Margin="0,0,6,4"/>
-                    </WrapPanel>
-                </StackPanel>
-        </Border>
-    </StackPanel>
-    <Grid x:Name="WorkspaceBody" Grid.Row="1">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="185"/><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
-        <ScrollViewer x:Name="CategoryRail" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,12,0">
-            <StackPanel x:Name="CategoryList"/>
-        </ScrollViewer>
-        <Grid x:Name="ListArea" Grid.Column="1">
-            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-            <TextBlock x:Name="ListHeading" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,5" Foreground="{DynamicResource DynTextDark}"/>
-            <TextBlock Grid.Row="1" Text="Select pending changes. Not applied does not mean a problem." FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource DynTextMid}"/>
-            <Border x:Name="TweakListBorder" Grid.Row="2" BorderThickness="1" CornerRadius="6" Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}">
-                <ScrollViewer x:Name="ListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <ItemsControl x:Name="TweakList"/>
-                        <Expander x:Name="InputExtras" Header="Pointer speed &amp; local update status" Visibility="Collapsed" Foreground="{DynamicResource DynTextDark}" Margin="10">
-                            <ItemsControl x:Name="ExtraList"/>
-                        </Expander>
-                        <TextBlock x:Name="EmptyMessage" Text="No matching settings. Clear search or change the status filter." Visibility="Collapsed" TextWrapping="Wrap" Margin="16" Foreground="{DynamicResource DynTextMid}"/>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
+            <Button x:Name="FindBtn" Grid.Column="2" Content="Find next" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,0"/>
+            <Button x:Name="ClearSearchBtn" Grid.Column="3" Content="Clear search" Style="{DynamicResource SecondaryButton}" Padding="7,3"/>
         </Grid>
-        <Border x:Name="DetailsPane" Grid.Column="2" Visibility="Collapsed" Margin="12,0,0,0" Padding="12" BorderThickness="1" CornerRadius="6" Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}">
-            <Grid>
-                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                <Button x:Name="CloseDetailsBtn" Content="Close details" Style="{DynamicResource SecondaryButton}" HorizontalAlignment="Right" Padding="10,4" Margin="0,0,0,8"/>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="DetailsContent"/></ScrollViewer>
-            </Grid>
-        </Border>
-    </Grid>
+    </StackPanel>
+    <Border Grid.Row="1" BorderThickness="1" CornerRadius="6" Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}" ClipToBounds="True">
+        <ScrollViewer x:Name="ListScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <ItemsControl x:Name="TweakList"/>
+                <TextBlock Text="Pointer speed &amp; local update status" Margin="8,8,8,2" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
+                <ItemsControl x:Name="ExtraList" Margin="8,0"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
     <Border Grid.Row="2" x:Name="EstimateBar" Padding="0,10,0,8">
         <StackPanel>
             <WrapPanel>
                 <TextBlock x:Name="EstimateText" Text="0 selected" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}" VerticalAlignment="Center" Margin="0,0,12,6"/>
-                <Button x:Name="SelectNoneBtn" Content="Clear selection" Style="{DynamicResource SecondaryButton}" Padding="10,6" Margin="0,0,6,6"/>
-                <Button x:Name="BackupOptionsBtn" Content="Backup options" Style="{DynamicResource SecondaryButton}" Padding="10,6" Margin="0,0,6,6"/>
                 <Button x:Name="ApplyBtn" Content="Review changes (0)" Style="{DynamicResource PrimaryButton}" Padding="16,6" Margin="0,0,0,6" IsEnabled="False"/>
             </WrapPanel>
             <TextBlock x:Name="ImpactText" Visibility="Collapsed"/>
@@ -124,68 +110,30 @@ Register-PowerToolsModule `
             recheckBtn='RecheckBtn'; revertBtn='RevertBtn'; selAll='SelectAllBtn'; selMissing='SelectMissingBtn'
             selSafe='SelectSafeBtn'; selNone='SelectNoneBtn'
             clearLog='ClearLogBtn'; logBox='LogBox'; logScroller='LogScroller'; search='SearchBox'; statusFilter='StatusFilter'
-            categoryPicker='CategoryPicker'; categoryList='CategoryList'; categoryRail='CategoryRail'; listHeading='ListHeading'
-            listScroller='ListScroller'; emptyMessage='EmptyMessage'; body='WorkspaceBody'; listArea='ListArea'
-            detailsPane='DetailsPane'; detailsContent='DetailsContent'; tools='ToolsPanel'; hwInfo='HWInfoBorder'; logArea='LogAreaBorder'
-            inputExtras='InputExtras'; extraList='ExtraList'
+            listScroller='ListScroller'; tools='ToolsPanel'; hwInfo='HWInfoBorder'; logArea='LogAreaBorder'
+            extraList='ExtraList'; loadProfBtn='LoadProfileBtn'; saveProfBtn='SaveProfileBtn'
         }
         foreach($key in $bindings.Keys){Set-Variable -Name "GO_$key" -Scope Script -Value $view.FindName($bindings[$key])}
-        $script:GO_view=$view; $script:GO_category='Graphics & Gaming'; $script:GO_detailId=$null
-        $script:GO_checkboxes=@{}; $script:GO_cardViews=@{}; $script:GO_detailWindows=@{}
-        $script:GO_categoryButtons=@{}; $script:GO_rendering=$false
-        $menu=[System.Windows.Controls.ContextMenu]::new()
-        foreach($key in $Global:PTS_Brush.Keys){$menu.Resources["Dyn$key"]=$Global:PTS_Brush[$key]}
-        $menu.Background=Get-PowerToolsBrush 'Surface';$menu.Foreground=Get-PowerToolsBrush 'TextDark'
-        # Remove the default icon gutter and give each command a full-width hover/focus row.
-        [xml]$profileStyleXaml=@'
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style x:Key="ProfileCommand" TargetType="MenuItem">
-        <Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="12,8"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Foreground" Value="{DynamicResource DynTextDark}"/>
-        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="MenuItem">
-            <Border x:Name="Row" Background="{DynamicResource DynSurface}" Padding="{TemplateBinding Padding}">
-                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
-            </Border>
-            <ControlTemplate.Triggers>
-                <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DynSidebarHover}"/></Trigger>
-                <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Row" Property="Opacity" Value="0.5"/></Trigger>
-            </ControlTemplate.Triggers>
-        </ControlTemplate></Setter.Value></Setter>
-    </Style>
-    <ControlTemplate x:Key="ProfilePopup" TargetType="ContextMenu">
-        <Border Background="{DynamicResource DynSurface}" BorderBrush="{DynamicResource DynBorder}" BorderThickness="1" CornerRadius="4" Padding="3"><ItemsPresenter/></Border>
-    </ControlTemplate>
-    <ControlTemplate x:Key="ProfileDivider" TargetType="Separator"><Border Height="1" Margin="8,3" Background="{DynamicResource DynBorder}"/></ControlTemplate>
-</ResourceDictionary>
-'@
-        $profileStyles=[Windows.Markup.XamlReader]::Load([System.Xml.XmlNodeReader]::new($profileStyleXaml))
-        $menu.Template=$profileStyles['ProfilePopup'];$menu.MinWidth=180
-        $script:GO_loadProfBtn=[System.Windows.Controls.MenuItem]::new();$script:GO_loadProfBtn.Header='Load profile'
-        $script:GO_saveProfBtn=[System.Windows.Controls.MenuItem]::new();$script:GO_saveProfBtn.Header='Save profile'
-        $script:GO_loadProfBtn.Style=$profileStyles['ProfileCommand'];$script:GO_saveProfBtn.Style=$profileStyles['ProfileCommand']
-        $divider=[System.Windows.Controls.Separator]::new();$divider.Template=$profileStyles['ProfileDivider']
-        [void]$menu.Items.Add($script:GO_loadProfBtn);[void]$menu.Items.Add($divider);[void]$menu.Items.Add($script:GO_saveProfBtn)
-        $view.FindName('ProfilesBtn').ContextMenu=$menu
-        $view.FindName('ProfilesBtn').Add_Click({param($sender,$eventArgs) $sender.ContextMenu.PlacementTarget=$sender;$sender.ContextMenu.IsOpen=$true})
+        $script:GO_checkboxes=@{}
+        $script:GO_cardViews=@{}
+        $script:GO_findIndex=-1
         $script:GO_initText='Ready.'
-        $script:GO_search.Add_TextChanged({GO-ApplyFilter})
-        $script:GO_statusFilter.Add_SelectionChanged({GO-ApplyFilter})
-        $script:GO_categoryPicker.Add_SelectionChanged({
-            if($script:GO_categoryPicker.SelectedItem){GO-SetCategory ([string]$script:GO_categoryPicker.SelectedItem.Tag)}
+        $script:GO_search.Add_TextChanged({$script:GO_findIndex=-1})
+        $script:GO_statusFilter.Add_SelectionChanged({$script:GO_findIndex=-1})
+        $script:GO_search.Add_KeyDown({
+            param($sender,$eventArgs)
+            if($eventArgs.Key -eq 'Enter'){GO-FindNext;$eventArgs.Handled=$true}
         })
-        $view.FindName('ClearSearchBtn').Add_Click({$script:GO_search.Clear(); $script:GO_search.Focus() | Out-Null})
-        $view.FindName('CloseDetailsBtn').Add_Click({
-            $script:GO_detailId=$null;GO-UpdateResponsive;$script:GO_view.UpdateLayout()
-            if($script:GO_returnFocus -and $script:GO_returnFocus.IsVisible){[void]$script:GO_returnFocus.Focus()}
+        $view.FindName('FindBtn').Add_Click({GO-FindNext})
+        $view.FindName('ClearSearchBtn').Add_Click({
+            $script:GO_search.Clear()
+            $script:GO_statusFilter.SelectedIndex=0
+            $script:GO_findIndex=-1
+            $script:GO_listScroller.ScrollToTop()
+            [void]$script:GO_search.Focus()
         })
-        $view.Add_PreviewKeyDown({param($sender,$eventArgs)
-            if($eventArgs.Key -eq 'Escape' -and $null -ne $script:GO_detailId){
-                $script:GO_view.FindName('CloseDetailsBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent));$eventArgs.Handled=$true
-            }
-        })
-        $view.FindName('BackupOptionsBtn').Add_Click({[void]$script:GO_cbRestore.Focus()})
-        $view.Add_SizeChanged({GO-UpdateResponsive})
+        $view.FindName('FaceitBtn').Add_Click({GO-DeselectAntiCheatConflicts 'FACEIT'})
+        $view.FindName('ValorantBtn').Add_Click({GO-DeselectAntiCheatConflicts 'VALORANT / Vanguard'})
         return $view
     }
 
@@ -1248,11 +1196,6 @@ namespace WindowsAcolyteInputV1 {
         $script:GO_applyBtn.IsEnabled=$selected.Count -gt 0
         $script:GO_applyBtn.Content="Review changes ($($selected.Count))"
         $script:GO_estimate.Text="$($selected.Count) selected"
-        if($script:GO_categoryButtons -and $script:GO_categoryButtons.ContainsKey('Selected')){
-            $script:GO_categoryButtons['Selected'].Content="Selected  ($($selected.Count))"
-            foreach($item in $script:GO_categoryPicker.Items){if($item.Tag -eq 'Selected'){$item.Content="Selected ($($selected.Count))"}}
-        }
-        if(-not $script:GO_rendering){GO-ApplyFilter}
         if($script:GO_impactText){
             $notes=@($selected | Where-Object Note | ForEach-Object {"#$($_.Id): $($_.Note)"})
             $script:GO_impactText.Text=if($notes.Count){$notes -join "`n"}else{'APPLIED means the requested configuration is present, including OFF targets. Restart may still be required.'}
@@ -1348,21 +1291,11 @@ namespace WindowsAcolyteInputV1 {
         $scroll=[System.Windows.Controls.ScrollViewer]::new()
         $scroll.VerticalScrollBarVisibility='Auto'; $scroll.HorizontalScrollBarVisibility='Disabled'
         $panel=[System.Windows.Controls.StackPanel]::new();$panel.Margin='0,0,14,0'
-        [void]$panel.Children.Add((GO-NewText $Tweak.Group.ToUpper() 11 'Primary' -Bold))
-        $title=GO-NewText $Tweak.Label 22 'TextDark' -Bold;$title.Margin='0,8,0,12';[void]$panel.Children.Add($title)
-        $status=GO-NewText ('STATUS: ' + $presentation.Status) 14 'TextDark' -Bold
-        $status.Name='DetailStatus';[void]$panel.Children.Add($status)
-        [void]$panel.Children.Add((GO-NewText $presentation.Message 12 'TextMid'))
-        GO-AddDescriptionSection $panel 'IN PLAIN ENGLISH' $(if ($Tweak.SimpleLong) {$Tweak.SimpleLong} else {$Tweak.ShortDesc})
-        GO-AddDescriptionSection $panel 'TECHNICAL DETAILS' $Tweak.LongDesc
-        GO-AddDescriptionSection $panel 'RISK LEVEL' ((GO-GetRiskLabel $Tweak.Risk) + '. Lower risk does not mean risk-free.')
-        GO-AddDescriptionSection $panel 'IMPACT / EXPECTED EFFECT' $(if ($Tweak.Impact) {$Tweak.Impact} else {'Effect depends on your system; no measured improvement is established here.'})
-        GO-AddDescriptionSection $panel 'RESTART REQUIRED' $(if ($Tweak.NeedsReboot) {'Yes. APPLIED verifies stored configuration, not that a restart-dependent change is already running.'} else {'No restart is requested by this option. Applications may still need to reload a preference.'})
-        if ($Tweak.Note) { GO-AddDescriptionSection $panel 'IMPORTANT BEFORE APPLY / RESET' $Tweak.Note }
-        if ($presentation.Status -in @('UNAVAILABLE','CHECK ERROR') -or $Tweak.Id -eq 34) { GO-AddDescriptionSection $panel 'CHECK INFORMATION' $presentation.CheckMessage }
+        GO-FillDetails $panel $Tweak
         $scroll.Content=$panel;[void]$layout.Children.Add($scroll)
         $close=[System.Windows.Controls.Button]::new();$close.Content='Close';$close.Padding='20,8';$close.Margin='0,16,0,0';$close.HorizontalAlignment='Right'
         $close.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
+        $close.IsCancel=$true
         $captured=$dw;$close.Add_Click({$captured.Close()}.GetNewClosure())
         [System.Windows.Controls.Grid]::SetRow($close,1);[void]$layout.Children.Add($close)
         $dw.Content=$layout
@@ -1371,21 +1304,9 @@ namespace WindowsAcolyteInputV1 {
 
     function Global:GO-ShowDetailWindow {
         param($Tweak)
-        if($script:GO_detailsContent){
-            $script:GO_returnFocus=[System.Windows.Input.Keyboard]::FocusedElement
-            $script:GO_detailId=$Tweak.Id
-            GO-FillDetails $script:GO_detailsContent $Tweak
-            GO-UpdateResponsive
-            $script:GO_view.UpdateLayout();[void]$script:GO_view.FindName('CloseDetailsBtn').Focus()
-            return
-        }
-        if ($script:GO_detailWindows.ContainsKey($Tweak.Id) -and $script:GO_detailWindows[$Tweak.Id].IsVisible) {
-            $script:GO_detailWindows[$Tweak.Id].Close()
-        }
-        $dw=GO-CreateDetailWindow $Tweak
-        $dw.Owner=Get-PowerToolsWindow
-        $script:GO_detailWindows[$Tweak.Id]=$dw
-        $dw.Show()
+        $dialog=GO-CreateDetailWindow $Tweak
+        $dialog.Owner=Get-PowerToolsWindow
+        [void]$dialog.ShowDialog()
     }
 
     function Global:GO-FillDetails {
@@ -1397,6 +1318,9 @@ namespace WindowsAcolyteInputV1 {
         [void]$Panel.Children.Add((GO-NewText $presentation.Message 11 'TextMid'))
         GO-AddDescriptionSection $Panel 'IN PLAIN ENGLISH' $Tweak.SimpleShort
         GO-AddDescriptionSection $Panel 'RISK / RESTART' ("$(GO-GetRiskLabel $Tweak.Risk) risk. " + $(if($Tweak.NeedsReboot){'Restart required.'}else{'No restart requested.'}))
+        if($Tweak.Id -in @(1,2)){
+            GO-AddDescriptionSection $Panel 'ANTI-CHEAT' 'FACEIT and VALORANT / Vanguard can require memory integrity and virtualization-based security. Keep these protections enabled when required by the client.'
+        }
         GO-AddDescriptionSection $Panel 'EXPECTED EFFECT' $Tweak.Impact
         if($Tweak.Note){GO-AddDescriptionSection $Panel 'BEFORE APPLY / RESET' $Tweak.Note}
         if($presentation.Status -in @('UNAVAILABLE','CHECK ERROR') -or $Tweak.Id -eq 34){GO-AddDescriptionSection $Panel 'CHECK INFORMATION' $presentation.CheckMessage}
@@ -1577,148 +1501,134 @@ namespace WindowsAcolyteInputV1 {
         return $Tweak.Label
     }
 
-    function Global:GO-SetCategory {
-        param([string]$Category)
-        if($script:GO_category -eq $Category -and (-not $script:GO_search -or -not $script:GO_search.Text)){return}
-        $script:GO_category=$Category
-        if($script:GO_categoryPicker){
-            foreach($item in $script:GO_categoryPicker.Items){if($item.Tag -eq $Category){$script:GO_categoryPicker.SelectedItem=$item;break}}
-        }
-        if($script:GO_search){$script:GO_search.Clear()}
-        GO-ApplyFilter
-        if($script:GO_listScroller){$script:GO_listScroller.ScrollToTop()}
-    }
-
-    function Global:GO-ApplyFilter {
-        if(-not $script:GO_search -or -not $script:GO_cardViews){return}
+    function Global:GO-FindNext {
         $query=$script:GO_search.Text.Trim()
-        $filter=if($script:GO_statusFilter.SelectedItem){[string]$script:GO_statusFilter.SelectedItem.Tag}else{'All'}
-        $count=0
-        foreach($t in $script:GO_tweaks){
-            $card=$script:GO_cardViews[$t.Id];if(-not $card){continue}
-            $category=GO-GetCategory $t
-            $categoryMatch=$query -or $script:GO_category -eq 'All settings' -or $script:GO_category -eq $category -or
-                ($script:GO_category -eq 'Selected' -and $script:GO_checkboxes[$t.Id].IsChecked)
-            $haystack="$(GO-GetRowTitle $t) $($t.Label) $category $($t.ShortDesc) $($t.LongDesc) $($t.SimpleShort)"
-            $searchMatch=-not $query -or $haystack.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0
-            $statusMatch=$filter -eq 'All' -or (GO-GetPresentationState $t $script:GO_states).Status -eq $filter
-            $show=$categoryMatch -and $searchMatch -and $statusMatch
-            $card.Visibility=if($show){'Visible'}else{'Collapsed'}
-            if($show){$count++}
+        $filter=[string]$script:GO_statusFilter.SelectedItem.Tag
+        $matches=@($script:GO_tweaks | Where-Object {
+            $searchText="$(GO-GetRowTitle $_) $($_.Label) $(GO-GetCategory $_) $($_.ShortDesc) $($_.LongDesc)"
+            $searchText.IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 -and
+                ($filter -eq 'All' -or (GO-GetPresentationState $_ $script:GO_states).Status -eq $filter)
+        } | Sort-Object {GO-GetCategory $_},{$_.Id})
+        if(-not $matches.Count){
+            GO-AddLog 'No tweaks match the search and status.' 'INFO'
+            return
         }
-        if($script:GO_listHeading){
-            $heading=if($query){'Search all settings'}else{$script:GO_category}
-            $script:GO_listHeading.Text="$heading  ·  $count settings"
-            $script:GO_emptyMessage.Visibility=if($count){'Collapsed'}else{'Visible'}
-            $script:GO_inputExtras.Visibility=if(-not $query -and $filter -eq 'All' -and $script:GO_category -eq 'Input & USB'){'Visible'}else{'Collapsed'}
-        }
-        foreach($key in $script:GO_categoryButtons.Keys){
-            $button=$script:GO_categoryButtons[$key]
-            $button.BorderThickness=if($key -eq $script:GO_category -and -not $query){'3,1,1,1'}else{'1'}
-            $button.BorderBrush=Get-PowerToolsBrush $(if($key -eq $script:GO_category -and -not $query){'Accent'}else{'Border'})
-        }
+        $script:GO_findIndex=($script:GO_findIndex+1) % $matches.Count
+        $match=$matches[$script:GO_findIndex]
+        $script:GO_cardViews[$match.Id].BringIntoView()
+        GO-AddLog ("Match {0}/{1}: {2}" -f ($script:GO_findIndex+1),$matches.Count,$match.Label) 'INFO'
     }
 
-    function Global:GO-UpdateResponsive {
-        if(-not $script:GO_view){return}
-        $wide=$script:GO_view.ActualWidth -ge 760
-        $side=$script:GO_view.ActualWidth -ge 1040
-        $open=$null -ne $script:GO_detailId
-        $script:GO_body.ColumnDefinitions[0].Width=if($wide -and (-not $open -or $side)){185}else{0}
-        $script:GO_categoryRail.Visibility=if($wide -and (-not $open -or $side)){'Visible'}else{'Collapsed'}
-        $script:GO_categoryPicker.Visibility=if($wide){'Collapsed'}else{'Visible'}
-        $script:GO_listArea.Visibility=if($open -and -not $side){'Collapsed'}else{'Visible'}
-        $script:GO_body.ColumnDefinitions[1].Width=if($open -and -not $side){0}else{'*'}
-        $script:GO_body.ColumnDefinitions[2].Width=if(-not $open){0}elseif($side){340}else{'*'}
-        $script:GO_detailsPane.Visibility=if($open){'Visible'}else{'Collapsed'}
-        $script:GO_detailsPane.Margin=if($side){'12,0,0,0'}else{'0'}
+    function Global:GO-DeselectAntiCheatConflicts {
+        param([ValidateSet('FACEIT','VALORANT / Vanguard')][string]$Game)
+        $removed=0
+        $alreadyApplied=@()
+        # Tweak 1 disables HVCI and VBS. Tweak 2 disables VBS directly.
+        foreach($id in @(1,2)){
+            $checkbox=$script:GO_checkboxes[$id]
+            if($checkbox -and $checkbox.IsChecked){
+                $checkbox.IsChecked=$false
+                $removed++
+            }
+            if($script:GO_states[$id].Applied){$alreadyApplied+=GO-GetRowTitle ($script:GO_tweaks | Where-Object Id -eq $id)}
+        }
+        GO-AddLog "$Game - $removed pending conflict(s) deselected." 'INFO'
+        if($alreadyApplied.Count){
+            GO-AddLog ("$Game - OFF target already present: " + ($alreadyApplied -join ', ') + '. Review Windows Security and the game requirements.') 'WARN'
+        }
     }
 
     function Global:GO-RenderList {
         param($States)
         $pending=@($script:GO_checkboxes.Keys | Where-Object {$script:GO_checkboxes[$_].IsEnabled -and $script:GO_checkboxes[$_].IsChecked})
-        $script:GO_rendering=$true
-        try {
-            $script:GO_states=if($States){$States}else{GO-GetStateSnapshot}
-            $script:GO_tweakList.Items.Clear();$script:GO_checkboxes.Clear();$script:GO_cardViews=@{}
-            foreach($t in $script:GO_tweaks){
-                $state=$script:GO_states[$t.Id];$presentation=GO-GetPresentationState $t $script:GO_states
-                $card=[System.Windows.Controls.Border]::new();$card.Padding='10,9';$card.BorderThickness='0,0,0,1'
-                $card.BorderBrush=Get-PowerToolsBrush 'Divider';$card.Tag=$t.Id
-                $content=[System.Windows.Controls.StackPanel]::new()
-                $header=[System.Windows.Controls.Grid]::new()
-                foreach($width in @('106','28','*','Auto')){$col=[System.Windows.Controls.ColumnDefinition]::new();$col.Width=$width;[void]$header.ColumnDefinitions.Add($col)}
-                $badge=[System.Windows.Controls.Border]::new();$badge.Padding='3';$badge.VerticalAlignment='Top'
-                $status=GO-NewText $(if($presentation.Status -eq 'MISSING'){'NOT APPLIED'}else{$presentation.Status}) 13 $presentation.Brush -Bold
-                $status.Name='TweakStatus';$badge.Child=$status;$badge.ToolTip=$presentation.Message
-                [void]$header.Children.Add($badge)
-                $cb=[System.Windows.Controls.CheckBox]::new();$cb.Tag=$t.Id;$cb.Margin='2,2,4,0';$cb.VerticalAlignment='Top'
-                $cb.ToolTip='Select a pending change; this is not the current on/off state.'
-                [System.Windows.Automation.AutomationProperties]::SetName($cb,('Select change: '+$t.Label))
-                if($state.Applied -or $state.Status -in @('UNAVAILABLE','CHECK ERROR')){$cb.IsEnabled=$false}
-                $cb.IsChecked=$cb.IsEnabled -and $t.Id -in $pending
-                $id=$t.Id
-                $cb.Add_Checked({GO-HandleMutex $id $true;GO-UpdateApplyState}.GetNewClosure())
-                $cb.Add_Unchecked({GO-UpdateApplyState})
-                [System.Windows.Controls.Grid]::SetColumn($cb,1);[void]$header.Children.Add($cb)
-                $title=GO-NewText (GO-GetRowTitle $t) 12 'TextDark' -Bold
-                [System.Windows.Controls.Grid]::SetColumn($title,2);[void]$header.Children.Add($title)
-                [void]$content.Children.Add($header)
-                $metadata=[System.Windows.Controls.WrapPanel]::new();$metadata.Margin='134,5,0,0'
-                foreach($label in @("Risk: $(GO-GetRiskLabel $t.Risk)",$(if($t.NeedsReboot){'Restart required'}),$(if($t.Optional){'Manual opt-in'}))){
-                    if(-not $label){continue}
-                    $isRisk=$label -like 'Risk:*'
-                    $brush=if($isRisk){switch($t.Risk){0{'Success'}1{'Warning'}2{'Danger'}}}else{'TextMid'}
-                    $item=GO-NewText $label 11 $brush -Bold:$isRisk
-                    $item.Margin='0,0,12,3';[void]$metadata.Children.Add($item)
-                }
-                [void]$content.Children.Add($metadata)
-                if($state.Status -in @('UNAVAILABLE','CHECK ERROR')){
-                    $message=GO-NewText $state.Message 11 'TextMid';$message.Margin='134,2,0,5';[void]$content.Children.Add($message)
-                }
-                $actions=[System.Windows.Controls.StackPanel]::new();$actions.Orientation='Horizontal';$actions.Margin='8,0,0,0';$actions.VerticalAlignment='Top'
-                $details=[System.Windows.Controls.Button]::new();$details.Content='Details';$details.Padding='8,3';$details.Margin='0,0,6,0'
-                $details.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
-                $tweak=$t;$details.Add_Click({GO-ShowDetailWindow $tweak}.GetNewClosure());[void]$actions.Children.Add($details)
-                $backup=$null;if($t.Optional){try{$backup=GO-ReadUsbBackup $t.Id}catch{}}
-                if($state.Applied -or $null -ne $backup){
-                    $reset=[System.Windows.Controls.Button]::new();$reset.Content='Reset';$reset.Padding='8,3';$reset.Margin='0,0,6,0';$reset.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
-                    if($t.Optional -and -not $backup){$reset.IsEnabled=$false;$reset.ToolTip='No saved original state; pre-existing settings will not be reset.'}
-                    $capturedTweak3=$t
-                    $reset.Add_Click({
-                        $resetInfo=if($capturedTweak3.Optional){'Restore the saved original input/USB configuration. Disconnected hubs or missing plans keep their baseline for a later retry. Accessibility Reset may re-enable previously active assistive features.'}else{'Reset may also affect settings sharing the same values. Original pre-app values are not restored.'}
-                        $r=[System.Windows.MessageBox]::Show("Reset '$($capturedTweak3.Label)'?`n`n$($capturedTweak3.Note)`n`n$resetInfo",'Confirm Reset',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
-                        if($r -eq [System.Windows.MessageBoxResult]::Yes){
-                            $before=GO-GetStateSnapshot
-                            try{GO-ResetTweak $capturedTweak3;GO-AddLog "Reset: $($capturedTweak3.Label)" 'OK'}catch{GO-AddLog "Reset failed: $($capturedTweak3.Label) - $_" 'FAIL'}
-                            $after=GO-GetStateSnapshot;GO-LogStateChanges $before $after "Reset '$($capturedTweak3.Label)'";GO-RenderList -States $after
-                        }
-                    }.GetNewClosure())
-                    [void]$actions.Children.Add($reset)
-                }
-                [System.Windows.Controls.Grid]::SetColumn($actions,3);[void]$header.Children.Add($actions);$card.Child=$content
-                [void]$script:GO_tweakList.Items.Add($card);$script:GO_cardViews[$t.Id]=$card;$script:GO_checkboxes[$t.Id]=$cb
+        $script:GO_states=if($States){$States}else{GO-GetStateSnapshot}
+        $script:GO_tweakList.Items.Clear();$script:GO_checkboxes.Clear();$script:GO_cardViews=@{}
+        $lastCategory=$null
+        foreach($t in ($script:GO_tweaks | Sort-Object {GO-GetCategory $_},{$_.Id})){
+            $category=GO-GetCategory $t
+            if($lastCategory -ne $category){
+                $heading=GO-NewText $category 13 'Primary' -Bold
+                $heading.Background=Get-PowerToolsBrush 'Background'
+                $heading.Padding='8,5'
+                [System.Windows.Automation.AutomationProperties]::SetHeadingLevel($heading,'Level2')
+                [void]$script:GO_tweakList.Items.Add($heading)
+                $lastCategory=$category
             }
-        } finally {$script:GO_rendering=$false}
-        if($script:GO_categoryList -and -not $script:GO_categoryList.Children.Count){
-            foreach($category in @('All settings','Graphics & Gaming','Power & CPU','Input & USB','Network','Windows & Lighting','Storage','Privacy','Security & Recording','Selected')){
-                $count=if($category -eq 'All settings'){$script:GO_tweaks.Count}elseif($category -eq 'Selected'){0}else{@($script:GO_tweaks | Where-Object {(GO-GetCategory $_) -eq $category}).Count}
-                $button=[System.Windows.Controls.Button]::new();$button.Content="$category  ($count)";$button.Tag=$category
-                $button.HorizontalContentAlignment='Left';$button.Padding='8,4';$button.Margin='0,0,0,3';$button.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
-                $key=$category;$button.Add_Click({GO-SetCategory $key}.GetNewClosure())
-                $script:GO_categoryButtons[$category]=$button;[void]$script:GO_categoryList.Children.Add($button)
-                $item=[System.Windows.Controls.ComboBoxItem]::new();$item.Content="$category ($count)";$item.Tag=$category
-                [void]$script:GO_categoryPicker.Items.Add($item)
-                if($category -eq $script:GO_category){$script:GO_categoryPicker.SelectedItem=$item}
+            $state=$script:GO_states[$t.Id];$presentation=GO-GetPresentationState $t $script:GO_states
+            $card=[System.Windows.Controls.Border]::new();$card.Padding='7,2';$card.BorderThickness='0,0,0,1'
+            $card.BorderBrush=Get-PowerToolsBrush 'Divider';$card.Tag=$t.Id
+            $header=[System.Windows.Controls.Grid]::new()
+            foreach($width in @('106','24','*','63','58','Auto')){$col=[System.Windows.Controls.ColumnDefinition]::new();$col.Width=$width;[void]$header.ColumnDefinitions.Add($col)}
+            $badge=[System.Windows.Controls.Border]::new();$badge.Padding='3';$badge.VerticalAlignment='Center'
+            $status=GO-NewText $(if($presentation.Status -eq 'MISSING'){'NOT APPLIED'}else{$presentation.Status}) 13 $presentation.Brush -Bold
+            $status.Name='TweakStatus';$status.TextWrapping='NoWrap';$status.TextTrimming='CharacterEllipsis'
+            $badge.Child=$status;$badge.ToolTip="$($presentation.Message) $($presentation.CheckMessage)"
+            [void]$header.Children.Add($badge)
+            $cb=[System.Windows.Controls.CheckBox]::new();$cb.Tag=$t.Id;$cb.Margin='2,2,4,0';$cb.VerticalAlignment='Center'
+            $cb.ToolTip='Select a pending change; this is not the current on/off state.'
+            [System.Windows.Automation.AutomationProperties]::SetName($cb,('Select change: '+$t.Label))
+            if($state.Applied -or $state.Status -in @('UNAVAILABLE','CHECK ERROR')){$cb.IsEnabled=$false}
+            $cb.IsChecked=$cb.IsEnabled -and $t.Id -in $pending
+            $id=$t.Id
+            $cb.Add_Checked({GO-HandleMutex $id $true;GO-UpdateApplyState}.GetNewClosure())
+            $cb.Add_Unchecked({GO-UpdateApplyState})
+            [System.Windows.Controls.Grid]::SetColumn($cb,1);[void]$header.Children.Add($cb)
+            $title=GO-NewText (GO-GetRowTitle $t) 12 'TextDark' -Bold
+            [System.Windows.Controls.Grid]::SetColumn($title,2);[void]$header.Children.Add($title)
+            $title.TextWrapping='NoWrap'
+            $title.TextTrimming='CharacterEllipsis'
+            $title.VerticalAlignment='Center'
+            $title.Margin='0,0,6,0'
+            $title.ToolTip=$t.Label
+            $risk=GO-NewText (GO-GetRiskLabel $t.Risk) 11 'TextMid' -Bold
+            $risk.Foreground=GO-GetRiskColor $t.Risk
+            $risk.VerticalAlignment='Center'
+            [System.Windows.Controls.Grid]::SetColumn($risk,3)
+            [void]$header.Children.Add($risk)
+            $flags=@()
+            if($t.NeedsReboot){$flags+='Restart'}
+            if($t.Optional){$flags+='Opt-in'}
+            if($t.Id -in @(1,2)){$flags+='AC'}
+            $hint=GO-NewText ($flags -join ' · ') 10 'TextMid'
+            $hint.TextWrapping='NoWrap'
+            $hint.TextTrimming='CharacterEllipsis'
+            $hint.VerticalAlignment='Center'
+            $hint.ToolTip=($flags -join ' / ')
+            [System.Windows.Controls.Grid]::SetColumn($hint,4)
+            [void]$header.Children.Add($hint)
+            $actions=[System.Windows.Controls.StackPanel]::new()
+            $actions.Orientation='Horizontal'
+            $actions.Margin='3,0,0,0'
+            $actions.VerticalAlignment='Center'
+            $details=[System.Windows.Controls.Button]::new();$details.Content='Details';$details.Padding='6,3';$details.Margin='0,0,5,0'
+            $details.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
+            $tweak=$t;$details.Add_Click({GO-ShowDetailWindow $tweak}.GetNewClosure());[void]$actions.Children.Add($details)
+            $backup=$null;if($t.Optional){try{$backup=GO-ReadUsbBackup $t.Id}catch{}}
+            $reset=[System.Windows.Controls.Button]::new();$reset.Content='Reset';$reset.Padding='6,3';$reset.Style=(Get-PowerToolsWindow).FindResource('SecondaryButton')
+            $reset.IsEnabled=if($t.Optional){$null -ne $backup}else{[bool]$state.Applied}
+            if(-not $reset.IsEnabled){
+                $reset.ToolTip=if($t.Optional){'No saved original state.'}else{'This target is not currently applied.'}
+                [System.Windows.Controls.ToolTipService]::SetShowOnDisabled($reset,$true)
             }
+            $capturedTweak3=$t
+            $reset.Add_Click({
+                $resetInfo=if($capturedTweak3.Optional){'Restore the saved original input/USB configuration. Disconnected hubs or missing plans keep their baseline for a later retry. Accessibility Reset may re-enable previously active assistive features.'}else{'Reset may also affect settings sharing the same values. Original pre-app values are not restored.'}
+                $r=[System.Windows.MessageBox]::Show("Reset '$($capturedTweak3.Label)'?`n`n$($capturedTweak3.Note)`n`n$resetInfo",'Confirm Reset',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
+                if($r -eq [System.Windows.MessageBoxResult]::Yes){
+                    $before=GO-GetStateSnapshot
+                    try{GO-ResetTweak $capturedTweak3;GO-AddLog "Reset: $($capturedTweak3.Label)" 'OK'}catch{GO-AddLog "Reset failed: $($capturedTweak3.Label) - $_" 'FAIL'}
+                    $after=GO-GetStateSnapshot;GO-LogStateChanges $before $after "Reset '$($capturedTweak3.Label)'";GO-RenderList -States $after
+                }
+            }.GetNewClosure())
+            [void]$actions.Children.Add($reset)
+            [System.Windows.Controls.Grid]::SetColumn($actions,5)
+            [void]$header.Children.Add($actions)
+            $card.Child=$header
+            [void]$script:GO_tweakList.Items.Add($card);$script:GO_cardViews[$t.Id]=$card;$script:GO_checkboxes[$t.Id]=$cb
         }
         if($script:GO_extraList -and $script:GO_tweaks.Id -contains 35){$script:GO_extraList.Items.Clear();GO-RenderInputExtras}
-        if($script:GO_detailId){
-            $detailTweak=$script:GO_tweaks | Where-Object Id -eq $script:GO_detailId
-            if($detailTweak){GO-FillDetails $script:GO_detailsContent $detailTweak}
-        }
+        $script:GO_findIndex=-1
         GO-UpdateApplyState
-        GO-ApplyFilter
     }
 
     function Global:GO-ApplyRecommendedPreselection {
@@ -1852,7 +1762,7 @@ namespace WindowsAcolyteInputV1 {
     }
 
     GO-RenderList
-    GO-AddLog "Status check complete. Choose a category or search all 35 settings. No changes are preselected." "INFO"
+    GO-AddLog "Status check complete. Browse the grouped list or use Find next. No changes are preselected." "INFO"
 
     $script:GO_selAll.Add_Click({ GO-SelectTweaks All })
     $script:GO_selMissing.Add_Click({ GO-SelectTweaks Missing })
