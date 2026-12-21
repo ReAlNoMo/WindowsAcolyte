@@ -753,7 +753,8 @@ Register-PowerToolsModule `
             $list += @{
                 Name           = "Malwarebytes AdwCleaner"
                 FileName       = "adwcleaner_latest.exe"
-                Url            = "https://adwcleaner.malwarebytes.com/adwcleaner/adwcleaner_latest.exe"
+                Url            = "https://downloads.malwarebytes.com/file/adwcleaner"
+                FallbackUrl    = "https://adwcleaner.malwarebytes.com/adwcleaner?channel=release"
                 LandingPageUrl = "https://www.malwarebytes.com/adwcleaner"
                 AllowedHosts   = @("adwcleaner.malwarebytes.com","www.malwarebytes.com","malwarebytes.com")
                 OutFile        = Join-Path $Dest "adwcleaner_latest.exe"
