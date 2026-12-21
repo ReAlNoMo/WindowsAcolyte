@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.11`
+**Current version:** `v2.1.12`
 
 ### Shared processing indicator
 
@@ -323,13 +323,13 @@ Desktop\Hardware_Report_YYYY-MM-DD_HH-MM.html
 <img src="https://raw.githubusercontent.com/ReAlNoMo/WindowsAcolyte/main/screenshots/05-gaming-optimizer.png" alt="05-gaming-optimizer" width="720">
 
 
-> 🚀 **35 selectable options**: 29 existing tweaks + 6 optional input/USB settings, with verified configuration readback. Additional controls offer custom desktop pointer speed and local Windows Update status.
+> 🚀 **37 selectable options** include six optional input/USB settings and two opt-in CS2 experiments. Separate controls offer desktop pointer speed, local Windows Update status and a guided display experiment.
 
 ---
 
 ### Grouped list and anti-cheat compatibility
 
-All 35 tweaks appear in one scrolling list under eight headings. Each row shows target status, pending selection, tweak name, risk and compact indicators for restart, opt-in and anti-cheat conflicts. Details and Reset remain present on every row; Reset is disabled when it cannot be used.
+All 37 tweaks appear in one scrolling list under nine headings. Each row shows target status, pending selection, tweak name, risk and compact indicators for restart, opt-in and anti-cheat conflicts. Details and Reset remain present on every row; Reset is disabled when it cannot be used.
 
 **Find next** jumps to a name or technical match and can use the chosen status to narrow the matches. All rows remain in the list. **Details** opens a separate dialog with explanations, configuration status, effects and reset conditions.
 
@@ -341,9 +341,9 @@ All 35 tweaks appear in one scrolling list under eight headings. Each row shows 
 | UNAVAILABLE | The current setup does not support this control. |
 | CHECK ERROR | Current state is unknown because readback failed; it is not labeled MISSING and selection is disabled. |
 
-Risk is not a benefit rating. Checkboxes select pending changes, rather than acting as an on/off-state indicator. Optional input/USB controls remain manual opt-in. The fixed action bar opens **Review changes**, listing every selected target, expected effect, risk, restart requirement, shared/reset consequences and backup choices before **Apply reviewed changes**. Existing high-risk/accessibility confirmations and backup-failure gates still apply. No configuration Apply/Check/Reset scripts or risk/opt-in/mutual-exclusion rules were changed for this layout.
+Risk is not a benefit rating. Checkboxes select pending changes, rather than acting as an on/off-state indicator. Optional input/USB controls and CS2 experiments require opt-in. The fixed action bar opens **Review changes**, listing every selected target, expected effect, risk, restart requirement, shared/reset consequences and backup choices before **Apply reviewed changes**. Existing high-risk/accessibility confirmations and backup-failure gates still apply.
 
-The fixed toolbar groups backup preferences, selection, anti-cheat, profiles and maintenance. Profile Load and Save are separate buttons. The activity log shows up to three lines at a time. Pointer speed and local Windows Update tools are available below the tweak list.
+The fixed toolbar groups backup preferences, selection, anti-cheat, profiles and maintenance. **Select all** selects every eligible standard tweak. **Select low risk**, **Select medium risk** and **Select high risk** each replace the pending selection with the eligible standard tweaks of that risk. **Clear selection** is beside **Review changes**. Optional items are excluded from all four bulk actions. Profile Load and Save are separate buttons. The activity log shows up to three lines at a time. Pointer speed and local Windows Update tools are available below the tweak list.
 
 **Deselect FACEIT conflicts** and **Deselect VALORANT conflicts** remove pending **Memory integrity → Off** and **VBS → Off** changes. Both vendors can require these protections. The log identifies matching OFF targets that are already recorded as applied. The buttons operate only on pending selections and do not verify game readiness. After loading a profile or using bulk selection, run the relevant compatibility action again. Check the client message for TPM 2.0, Secure Boot, virtualization/IOMMU and other device-specific requirements. [FACEIT requirements](https://support.faceit.com/hc/en-us/articles/12452232454940-Enabling-Security-Requirements) · [FACEIT VBS and IOMMU FAQ](https://support.faceit.com/hc/en-us/articles/23117181142556-Windows-Security-Requirements-FAQ) · [Riot Vanguard requirements](https://support.riotgames.com/en-us/riot/performance/vanguard-security-requirements)
 
@@ -364,7 +364,7 @@ Technical wording was checked against the source operations and relevant Microso
 The project does not supply benchmark evidence for universal FPS, latency or ping improvements. `APPLIED` confirms configuration readback, not a measured performance gain.
 ---
 
-### ⚙️ Complete Tweaks List (35 Selectable Options)
+### ⚙️ Complete Tweaks List (37 Selectable Options)
 
 | ID | Option | Configuration checked |
 |----|--------|-----------------------|
@@ -374,7 +374,7 @@ The project does not supply benchmark evidence for universal FPS, latency or pin
 | 4 | Spectre/Meltdown configuration OFF | Override + mask; high risk |
 | 5 | Ultimate Performance | Active plan identity |
 | 6 | Power throttling OFF | PowerThrottlingOff |
-| 7 | System responsiveness 10 | SystemResponsiveness |
+| 7 | System responsiveness 10 | MMCSS `SystemResponsiveness` DWORD `10` (restart required). Reset writes `20`. |
 | 8 | Network throttling OFF | NetworkThrottlingIndex = 0xFFFFFFFF |
 | 9 | Competitive priority | Win32PrioritySeparation = 36 (0x24) |
 | 10 | AAA priority | Win32PrioritySeparation = 24 (0x18); alternative to #9 |
@@ -403,10 +403,22 @@ The project does not supply benchmark evidence for universal FPS, latency or pin
 | 33 | Sticky Keys + activation shortcut OFF (optional) | Live Windows API flags: feature and five-times-Shift shortcut disabled; other persistent preferences preserved |
 | 34 | Active-plan USB selective suspend OFF (optional) | Current plan GUID and separate AC/DC indexes, both `0` (Disabled) |
 | 35 | Enhance Pointer Precision OFF (optional comfort) | Live Windows mouse acceleration flag `0`; thresholds and pointer speed unchanged |
+| 37 | CEIP tasks OFF (experimental) | `Consolidator` and `UsbCeip` when present |
+| 38 | BITS background bandwidth (experimental) | Five policy values for 2,048 kbit/s between 18:00 and 23:00 local time, using available idle bandwidth outside this window |
+
+### CS2 experiments
+
+Select either experiment on its own and compare repeatable runs before retaining it. Both selectable rows display `EXP` and `MEDIUM RISK`. They are excluded from bulk selection. A saved profile can restore an explicitly saved selection and still requires review before Apply. Both save the original configuration in the protected `%ProgramData%\WindowsAcolyte\GamingOptimizer` directory before changing it. Reset restores those saved values, including the absence of a BITS policy value. If Reset fails, the baseline remains available.
+
+- **CEIP tasks OFF** disables `Consolidator` and, if present, `UsbCeip` in Task Scheduler under `Microsoft\Windows\Customer Experience Improvement Program`. A missing `Consolidator` prevents Apply. Reset needs the backed-up tasks to be present again if one is removed.
+- **BITS background bandwidth** sets a recurring local-time window of 18:00–23:00, with a 2,048 kbit/s cap during the window and available idle bandwidth outside it. This targets BITS background transfers. It may prolong downloads and does not limit all Windows Update or network traffic. Domain or MDM policy can override local values. See [Microsoft BITS group policies](https://learn.microsoft.com/en-us/windows/win32/bits/group-policies) and [BITS Policy CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-bits).
+- **Fixed refresh (experimental)** opens a short guide and the Windows Display settings. Under **Advanced display**, select the gaming monitor, record the original DRR and refresh-rate settings, turn off DRR if available, then select the highest fixed rate at the same resolution. Windows performs and confirms the mode change. Keep FreeSync/G-SYNC as configured and restore your original settings from the same Windows page. This guided change has no app-managed baseline or profile entry. [Microsoft refresh-rate guide](https://support.microsoft.com/en-gb/windows/hardware/display-graphics/change-the-refresh-rate-on-your-monitor-in-windows).
+- **Existing settings** include PCIe link-state power management in the separate Ultimate Performance plan (AC and DC disabled on that managed plan) and the MMCSS responsiveness value in option #7. The latter requires a restart. Neither change is duplicated here.
+- Compare input latency with a suitable measurement method. Use LatencyMon for DPC/ISR execution and interrupt activity, and CapFrameX for average FPS, 1% and 0.1% lows, frametimes and frame pacing. Record the original state, change one setting at a time and repeat the same scenario. Benefits depend on the hardware and workload.
 
 ### Input & USB Stability - Optional
 
-All six options (#30-35) target troubleshooting, prevention of accidental accessibility activation or desktop comfort, not higher FPS. They start unselected and are excluded from **Select all standard**, **Select missing standard** and **Select low risk**. Select them individually; explicitly saved profiles can also select them. No settings are changed merely by opening the module or checking status.
+All six options (#30-35) target troubleshooting, prevention of accidental accessibility activation or desktop comfort, not higher FPS. They start unselected and are excluded from all risk-based bulk choices and **Select all**. Select them individually; explicitly saved profiles can also select them. No settings are changed merely by opening the module or checking status.
 
 - **USBHUB3 override (experimental):** sets `HKLM\SYSTEM\CurrentControlSet\Services\USBHUB3\DisableSelectiveSuspend` to DWORD `1`. This exact driver override is not reliably documented across Windows versions. `APPLIED` confirms the stored value/type, not that the driver honors it or disconnects are fixed.
 - **Root-hub power permission:** clears the device power-off permission on all currently present USB root hubs with an unambiguous supported WMI provider. Unsupported hubs block Apply before any device write. Other USB devices and wake permissions are untouched; devices are not disabled or reconnected.
@@ -429,7 +441,7 @@ API references: [WMI power management](https://learn.microsoft.com/en-us/windows
 ---
 
 ### 🧠 UI Features
-- ✅ Separate status badges and pending-change checkboxes; risk is labeled LOW / MODERATE / HIGH (low risk does not mean risk-free)
+- ✅ Separate status badges and pending-change checkboxes; risk labels read **LOW RISK** (green), **MEDIUM RISK** (orange) and **HIGH RISK** (red)
 - 🔍 Hardware detection (Intel 12+ / AMD Ryzen 5000+ / AMD X3D / NVIDIA)
 - ⚠️ X3D CPU auto-detection with Game Mode guidance (not forced)
 - 🔍 Status detection (APPLIED / MISSING / ALTERNATIVE / UNAVAILABLE / CHECK ERROR)
@@ -486,7 +498,7 @@ pwsh -NoProfile -File .\tests\Test-GamingOptimizerAudit.ps1
 pwsh -NoProfile -File .\tests\Test-GamingOptimizerAudit.ps1 -ReadOnly
 ```
 
-The legacy audit covers 29 Apply/Check/Reset lifecycles and all 812 ordered option pairs for both Apply and Reset in an isolated model. The USB suite separately checks typed registry restoration and supported/disconnected hub behavior. The input suite checks selective accessibility flags/timings, per-user originals, explicit pointer-speed changes, localized power-plan parsing, independent AC/DC baselines across plan switches, partial failures and WPF controls. Registry writes use temporary HKCU keys; device, input and power-plan writes are simulated. Native input reads are checked without changing your preferences. These tests do not establish driver activation, OS-edition support, reboot behavior or performance gains.
+The legacy audit covers 29 Apply/Check/Reset lifecycles and all 812 ordered option pairs for both Apply and Reset in an isolated model. The experimental CEIP and BITS checks cover missing tasks, restoration of previously disabled tasks, a partial BITS write failure and recovery of absent policy values. The USB suite separately checks typed registry restoration and supported/disconnected hub behavior. The input suite checks selective accessibility flags/timings, per-user originals, explicit pointer-speed changes, localized power-plan parsing, independent AC/DC baselines across plan switches, partial failures and WPF controls. Registry writes use temporary HKCU keys; device, input and power-plan writes are simulated. Native input reads are checked without changing your preferences. These tests do not establish driver activation, OS-edition support, reboot behavior or performance gains.
 
 Command semantics: [Microsoft fsutil behavior](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-behavior), [8.3 policy values](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/fsutil-8dot3name), [powercfg](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options).
 
@@ -778,7 +790,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File .\Start-WindowsAcol
 
 If Shortcut Arrow Visibility was applied, use **Restore Previous Setting** before uninstalling to restore the original overlay. Removing the app alone intentionally leaves the ProgramData icon/backup intact so a still-configured `29` does not reference a deleted file.
 
-If optional Gaming Optimizer input/USB settings were changed through the app, use their **Reset** buttons before uninstalling when you want the original preferences back, including **Reset Speed** for custom pointer speed. Uninstalling does not restore system settings or remove protected ProgramData baselines. Reconnect missing hubs and restore missing power plans before completing Reset; user preferences must be restored from the original Windows account.
+If optional Gaming Optimizer input/USB settings were changed through the app, use their **Reset** buttons before uninstalling when you want the original preferences back, including **Reset Speed** for custom pointer speed. The CEIP and BITS experiments also have Reset buttons for their saved original states. Restore display settings directly in Windows. Uninstalling does not restore system settings or remove protected ProgramData baselines. Reconnect missing hubs and restore missing power plans before completing Reset; user preferences must be restored from the original Windows account.
 
 ```powershell
 Remove-Item "$env:LOCALAPPDATA\WindowsAcolyte" -Recurse -Force
@@ -846,7 +858,12 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.11 (Current) - 2026-12-21
+## v2.1.12 (Current) - 2026-12-21
+- Add Select all and separate low, medium and high risk bulk selections. Keep the complete color-coded risk labels readable beside Details and Reset.
+- Add experimental CEIP task and BITS bandwidth options with original-state Reset and a guided fixed-refresh experiment in Windows Display settings.
+- Mark the existing MMCSS responsiveness option as requiring a restart.
+
+## v2.1.11 - 2026-12-21
 - Show all Gaming Optimizer tweaks in a single grouped list with compact rows and persistent command buttons.
 - Deselect documented HVCI/VBS conflicts from the FACEIT or VALORANT selection.
 
@@ -957,7 +974,7 @@ Register-PowerToolsModule `
 - ✅ Desktop Shortcut Creator: local start and online installer links from Windows Tools
 - ✅ Desktop shortcuts use a stable Windows PowerShell host and resolve PowerShell 7 dynamically at launch, avoiding versioned Microsoft Store executable paths
 - ✅ Shortcut launch paths cleaned up without `-NoExit`
-- ✅ Gaming Optimizer: 35 selectable options + profiles; optional Input & USB Stability group, per-user accessibility/desktop comfort backups, per-plan AC/DC USB policy, explicit pointer-speed control and local Windows Update status
+- ✅ Gaming Optimizer: 37 selectable options, profiles, optional input/USB controls, experimental CEIP and BITS settings, guided fixed refresh, pointer speed and local Windows Update status
 - ✅ AV Scanner: RunspacePool orchestration
 - ✅ All modules use PTS_Brush theming
 - ✅ Background processing via DispatcherTimer
@@ -990,7 +1007,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.11 • December 2026
+Version 2.1.12 • December 2026
 
 ---
 

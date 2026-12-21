@@ -257,4 +257,81 @@ $script:GO_cbRestore.IsChecked = $false
 $script:GO_cbRegBkp.IsChecked = $true
 $script:commandFailure = $true
 Assert-Audit (-not (GO-CreateBackup $PSScriptRoot)) 'Registry export failure propagates to the Apply backup gate'
+
+# CEIP provider and BITS writes are isolated from the real task scheduler and machine registry.
+$script:ceipTasks = @{Consolidator=$true}
+$script:bitsState = [ordered]@{}
+foreach($name in (GO-GetBitsExperimentTarget).Keys){$script:bitsState[$name]=$null}
+$script:bitsState.MaxTransferRateOnSchedule=256
+$script:experimentBaselines=@{}
+$script:failingBitsField=$null
+$realExperimentRead=(Get-Command GO-GetExperimentState).ScriptBlock
+function Global:GO-GetExperimentState {
+    param($Id)
+    if($Id -eq 38){ $state=[ordered]@{}; foreach($name in $script:bitsState.Keys){$state[$name]=$script:bitsState[$name]}; return $state }
+    & $realExperimentRead $Id
+}
+function Global:GO-ReadUsbBackup {param($Id) $script:experimentBaselines[$Id]}
+function Global:GO-WriteUsbBackup {
+    param($Id,$Backup)
+    if($script:experimentBaselines.ContainsKey($Id)){throw 'Backup unexpectedly replaced.'}
+    $copy=$Backup | ConvertTo-Json -Depth 6 | ConvertFrom-Json
+    GO-TestExperimentBaseline $Id $copy.State
+    $script:experimentBaselines[$Id]=$copy
+}
+function Global:GO-ArchiveUsbBackup {param($Id) $script:experimentBaselines.Remove($Id)}
+function Global:Get-ScheduledTask {
+    param($TaskPath,$ErrorAction)
+    foreach($name in $script:ceipTasks.Keys){
+        [pscustomobject]@{TaskName=$name;Settings=[pscustomobject]@{Enabled=$script:ceipTasks[$name]}}
+    }
+    [pscustomobject]@{TaskName='Unmanaged';Settings=[pscustomobject]@{Enabled=$true}}
+}
+function Global:Disable-ScheduledTask {
+    param($TaskPath,$TaskName,$ErrorAction)
+    if(-not $script:ceipTasks.ContainsKey($TaskName)){throw 'Unexpected task write.'}
+    $script:ceipTasks[$TaskName]=$false
+}
+function Global:Enable-ScheduledTask {
+    param($TaskPath,$TaskName,$ErrorAction)
+    if(-not $script:ceipTasks.ContainsKey($TaskName)){throw 'Unexpected task write.'}
+    $script:ceipTasks[$TaskName]=$true
+}
+function Global:GO-SetDW {
+    param($Path,$Name,$Value)
+    if($Path -ne 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\BITS'){throw 'Unexpected registry write.'}
+    if($script:failingBitsField -eq $Name){
+        $script:failingBitsField=$null
+        throw 'Simulated BITS write failure.'
+    }
+    $script:bitsState[$Name]=$Value
+}
+function Global:GO-DelReg {
+    param($Path,$Name)
+    if($Path -ne 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\BITS'){throw 'Unexpected registry deletion.'}
+    $script:bitsState[$Name]=$null
+}
+GO-ApplyCs2Experiment 37
+Assert-Audit (-not $script:ceipTasks.Consolidator -and $script:experimentBaselines[37].State.Consolidator) 'CEIP applies when only Consolidator exists and saves its original state'
+GO-ApplyCs2Experiment 37
+GO-ResetCs2Experiment 37
+Assert-Audit ($script:ceipTasks.Consolidator -and -not $script:experimentBaselines.ContainsKey(37)) 'CEIP repeated Apply preserves the original and Reset archives it'
+$script:ceipTasks.UsbCeip=$false
+GO-ApplyCs2Experiment 37
+GO-ResetCs2Experiment 37
+Assert-Audit ($script:ceipTasks.Consolidator -and -not $script:ceipTasks.UsbCeip) 'CEIP Reset preserves a previously disabled USB task'
+$script:ceipTasks.Remove('Consolidator')
+$missing=$false
+try { GO-ApplyCs2Experiment 37 } catch { $missing=$_.Exception.Message -like '*Consolidator is not available*' }
+Assert-Audit ($missing -and -not $script:experimentBaselines.ContainsKey(37)) 'Missing Consolidator blocks CEIP Apply before backup or writes'
+
+$script:failingBitsField='MaxBandwidthValidTo'
+$failed=$false
+try { GO-ApplyCs2Experiment 38 } catch { $failed=$_.Exception.Message -like '*Simulated BITS write failure*' }
+Assert-Audit ($failed -and $null -eq $script:bitsState.MaxBandwidthValidFrom -and $script:bitsState.MaxTransferRateOnSchedule -eq 256) 'BITS rolls back a partially written schedule'
+GO-ApplyCs2Experiment 38
+$target=GO-GetBitsExperimentTarget
+Assert-Audit (@($target.Keys | Where-Object {$script:bitsState[$_] -ne $target[$_]}).Count -eq 0) 'BITS retry sets all five policy fields'
+GO-ResetCs2Experiment 38
+Assert-Audit ($script:bitsState.MaxTransferRateOnSchedule -eq 256 -and @($script:bitsState.Values | Where-Object {$null -eq $_}).Count -eq 4 -and -not $script:experimentBaselines.ContainsKey(38)) 'BITS Reset restores originals and removes absent values'
 Write-Output "PASS: $script:assertions assertions; 29 option lifecycles; 812 Apply pairs + 812 Reset pairs. No machine settings changed."

@@ -33,10 +33,10 @@ Register-PowerToolsModule `
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,2">
                     <TextBlock Text="Selection" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
-                    <Button x:Name="SelectAllBtn" Content="Select standard" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
-                    <Button x:Name="SelectMissingBtn" Content="Select missing" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectAllBtn" Content="Select all" ToolTip="Select all eligible standard tweaks. Manual opt-ins remain individual choices." Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
                     <Button x:Name="SelectSafeBtn" Content="Select low risk" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
-                    <Button x:Name="SelectNoneBtn" Content="Clear selection" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectMediumBtn" Content="Select medium risk" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="SelectHighBtn" Content="Select high risk" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,2">
                     <TextBlock Text="Anti-cheat" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
@@ -52,6 +52,7 @@ Register-PowerToolsModule `
                     <TextBlock Text="Maintenance" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
                     <Button x:Name="RecheckBtn" Content="Recheck status" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
                     <Button x:Name="RevertBtn" Content="Reset managed settings" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="DisplayExperimentBtn" Content="Fixed refresh (experimental)" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -81,6 +82,7 @@ Register-PowerToolsModule `
         <StackPanel>
             <WrapPanel>
                 <TextBlock x:Name="EstimateText" Text="0 selected" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}" VerticalAlignment="Center" Margin="0,0,12,6"/>
+                <Button x:Name="SelectNoneBtn" Content="Clear selection" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,6,6"/>
                 <Button x:Name="ApplyBtn" Content="Review changes (0)" Style="{DynamicResource PrimaryButton}" Padding="16,6" Margin="0,0,0,6" IsEnabled="False"/>
             </WrapPanel>
             <TextBlock x:Name="ImpactText" Visibility="Collapsed"/>
@@ -107,7 +109,7 @@ Register-PowerToolsModule `
         $bindings=@{
             hwText='HardwareText'; cbRestore='CbRestorePoint'; cbRegBkp='CbRegBackup'; cbAutoReb='CbAutoReboot'
             tweakList='TweakList'; estimate='EstimateText'; impactText='ImpactText'; applyBtn='ApplyBtn'
-            recheckBtn='RecheckBtn'; revertBtn='RevertBtn'; selAll='SelectAllBtn'; selMissing='SelectMissingBtn'
+            recheckBtn='RecheckBtn'; revertBtn='RevertBtn'; selAll='SelectAllBtn'; selMedium='SelectMediumBtn'; selHigh='SelectHighBtn'
             selSafe='SelectSafeBtn'; selNone='SelectNoneBtn'
             clearLog='ClearLogBtn'; logBox='LogBox'; logScroller='LogScroller'; search='SearchBox'; statusFilter='StatusFilter'
             listScroller='ListScroller'; tools='ToolsPanel'; hwInfo='HWInfoBorder'; logArea='LogAreaBorder'
@@ -134,7 +136,29 @@ Register-PowerToolsModule `
         })
         $view.FindName('FaceitBtn').Add_Click({GO-DeselectAntiCheatConflicts 'FACEIT'})
         $view.FindName('ValorantBtn').Add_Click({GO-DeselectAntiCheatConflicts 'VALORANT / Vanguard'})
+        $script:GO_selAll.Add_Click({ GO-SelectTweaks All })
+        $script:GO_selMedium.Add_Click({ GO-SelectTweaks Medium })
+        $script:GO_selHigh.Add_Click({ GO-SelectTweaks High })
+        $script:GO_selSafe.Add_Click({ GO-SelectTweaks Safe })
+        $script:GO_selNone.Add_Click({ GO-SelectTweaks None })
+        $view.FindName('DisplayExperimentBtn').Add_Click({GO-OpenDisplayExperiment})
         return $view
+    }
+
+    function Global:GO-OpenDisplayExperiment {
+        $message=@'
+Record the current monitor, resolution, refresh rate and Dynamic Refresh Rate (DRR) setting.
+
+In Windows Settings, open Advanced display and select your gaming monitor. Turn off DRR if available, then choose the highest fixed refresh rate that keeps your resolution. Leave FreeSync and G-SYNC as configured.
+
+Use the same page to restore your original settings after testing.
+
+Open Display settings?
+'@
+        $answer=[System.Windows.MessageBox]::Show((Get-PowerToolsWindow),$message,'Experimental fixed refresh','YesNo','Question')
+        if($answer -ne 'Yes'){return}
+        try { Start-Process 'ms-settings:display' -ErrorAction Stop }
+        catch { GO-AddLog "Could not open Display settings: $_" 'FAIL' }
     }
 
     $view=GO-NewWorkspace
@@ -193,18 +217,20 @@ Register-PowerToolsModule `
     }
 
     function Global:GO-GetUsbBackupPath {
-        param([ValidateRange(30,36)][int]$Id)
-        $file = if ($Id -in @(32,33,35,36)) { "input-original-$Id-$(GO-GetInputUserSid).json" } else { "usb-original-$Id.json" }
+        param([ValidateRange(30,38)][int]$Id)
+        $file = if ($Id -in @(37,38)) { "experimental-original-$Id.json" } elseif ($Id -in @(32,33,35,36)) { "input-original-$Id-$(GO-GetInputUserSid).json" } else { "usb-original-$Id.json" }
         return (Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) "WindowsAcolyte\GamingOptimizer\$file")
     }
 
     function Global:GO-ReadUsbBackup {
-        param([ValidateRange(30,36)][int]$Id)
+        param([ValidateRange(30,38)][int]$Id)
         $path = GO-GetUsbBackupPath $Id
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
         $backup = Get-Content -LiteralPath $path -Raw -EA Stop | ConvertFrom-Json -EA Stop
         if ($backup.Version -ne 1 -or $backup.Id -ne $Id) { throw "Invalid optional-setting backup: $path" }
-        if ($Id -eq 30) {
+        if ($Id -in @(37,38)) {
+            GO-TestExperimentBaseline $Id $backup.State
+        } elseif ($Id -eq 30) {
             if ($backup.State.Exists -isnot [bool] -or ($backup.State.Exists -and
                 $backup.State.Kind -notin @('String','ExpandString','MultiString','DWord','QWord','Binary','None'))) {
                 throw 'Invalid original USB registry state.'
@@ -238,7 +264,7 @@ Register-PowerToolsModule `
     }
 
     function Global:GO-WriteUsbBackup {
-        param([ValidateRange(30,36)][int]$Id, $Backup)
+        param([ValidateRange(30,38)][int]$Id, $Backup)
         $path = GO-GetUsbBackupPath $Id
         $directory = Split-Path -Parent $path
         foreach ($asset in @((Split-Path -Parent $directory),$directory,$path)) {
@@ -257,7 +283,12 @@ Register-PowerToolsModule `
         $temporary = "$path.$([guid]::NewGuid().ToString('N')).tmp"
         try {
             $Backup | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $temporary -Encoding UTF8 -EA Stop
-            Move-Item -LiteralPath $temporary -Destination $path -Force -EA Stop
+            if($Id -in @(37,38)){
+                # A concurrent Apply must not replace the first saved experimental baseline.
+                [IO.File]::Move($temporary,$path)
+            } else {
+                Move-Item -LiteralPath $temporary -Destination $path -Force -EA Stop
+            }
         } finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -EA Stop } }
         GO-ReadUsbBackup $Id | Out-Null
     }
@@ -619,6 +650,130 @@ namespace WindowsAcolyteInputV1 {
         GO-InvokeNative 'powercfg.exe' @('/setactive',$guid) | Out-Null
     }
 
+    function Global:GO-GetBitsExperimentTarget {
+        [ordered]@{
+            MaxBandwidthValidFrom=18
+            MaxBandwidthValidTo=23
+            MaxTransferRateOnSchedule=2048
+            UseSystemMaximum=1
+            EnableBITSMaxBandwidth=1
+        }
+    }
+
+    function Global:GO-TestExperimentBaseline {
+        param([int]$Id,$State)
+        if($Id -eq 37){
+            $names=@($State.PSObject.Properties.Name)
+            if('Consolidator' -notin $names -or @($names | Where-Object {$_ -notin @('Consolidator','UsbCeip')}).Count){
+                throw 'Invalid original CEIP task list.'
+            }
+            foreach($name in $names){
+                if($State.$name -isnot [bool]){throw 'Invalid original CEIP task state.'}
+            }
+        } else {
+            $names=@((GO-GetBitsExperimentTarget).Keys)
+            if(@($State.PSObject.Properties.Name).Count -ne $names.Count){throw 'Invalid BITS baseline.'}
+            foreach($name in $names){
+                $property=$State.PSObject.Properties[$name]
+                if(-not $property){throw "Missing BITS baseline field $name."}
+                $value=$property.Value
+                if($null -eq $value){continue}
+                if(($value -isnot [long] -and $value -isnot [int]) -or $value -lt [int]::MinValue -or $value -gt [int]::MaxValue){
+                    throw "Invalid BITS baseline field $name."
+                }
+            }
+        }
+    }
+
+    function Global:GO-GetExperimentState {
+        param([ValidateSet(37,38)][int]$Id)
+        if($Id -eq 37){
+            $path='\Microsoft\Windows\Customer Experience Improvement Program\'
+            try { $tasks=@(Get-ScheduledTask -TaskPath $path -ErrorAction Stop) }
+            catch {
+                if($_.FullyQualifiedErrorId -notlike 'CmdletizationQuery_NotFound_TaskPath,*'){throw}
+                $tasks=@()
+            }
+            $state=[ordered]@{}
+            foreach($name in @('Consolidator','UsbCeip')){
+                $task=$tasks | Where-Object TaskName -eq $name
+                if($task){$state[$name]=[bool]$task.Settings.Enabled}
+            }
+            return $state
+        }
+        $path='HKLM:\SOFTWARE\Policies\Microsoft\Windows\BITS'
+        $key=if(Test-Path -LiteralPath $path){Get-Item -LiteralPath $path -ErrorAction Stop}
+        $state=[ordered]@{}
+        foreach($name in (GO-GetBitsExperimentTarget).Keys){
+            $state[$name]=$null
+            if($key -and $name -in $key.GetValueNames()){
+                if($key.GetValueKind($name) -ne 'DWord'){throw "Unexpected BITS registry type for $name."}
+                $state[$name]=[int]$key.GetValue($name)
+            }
+        }
+        return $state
+    }
+
+    function Global:GO-SetExperimentState {
+        param([ValidateSet(37,38)][int]$Id,$State)
+        if($Id -eq 37){
+            $path='\Microsoft\Windows\Customer Experience Improvement Program\'
+            $existing=GO-GetExperimentState 37
+            foreach($name in $State.Keys){
+                if(-not $existing.Contains($name)){throw "CEIP task $name is missing."}
+            }
+            foreach($name in $State.Keys){
+                if($existing[$name] -eq $State[$name]){continue}
+                if($State[$name]){ Enable-ScheduledTask -TaskPath $path -TaskName $name -ErrorAction Stop | Out-Null }
+                else{ Disable-ScheduledTask -TaskPath $path -TaskName $name -ErrorAction Stop | Out-Null }
+            }
+        } else {
+            $path='HKLM:\SOFTWARE\Policies\Microsoft\Windows\BITS'
+            foreach($name in (GO-GetBitsExperimentTarget).Keys){
+                if($null -eq $State[$name]){GO-DelReg $path $name}
+                else{GO-SetDW $path $name ([int]$State[$name])}
+            }
+        }
+        $verified=GO-GetExperimentState $Id
+        foreach($name in $State.Keys){
+            if($verified[$name] -ne $State[$name]){throw "Experimental setting $name did not verify."}
+        }
+    }
+
+    function Global:GO-ApplyCs2Experiment {
+        param([ValidateSet(37,38)][int]$Id)
+        $before=GO-GetExperimentState $Id
+        if($Id -eq 37 -and -not $before.Contains('Consolidator')){throw 'Consolidator is not available.'}
+        $backup=GO-ReadUsbBackup $Id
+        if($backup -and $Id -eq 37 -and @($before.Keys | Where-Object {$_ -notin $backup.State.PSObject.Properties.Name}).Count){
+            throw 'The CEIP task set changed. Reset saved tasks before applying again.'
+        }
+        if(-not $backup){GO-WriteUsbBackup $Id @{Version=1;Id=$Id;State=$before}}
+        $target=if($Id -eq 38){GO-GetBitsExperimentTarget}else{
+            $disabled=[ordered]@{}
+            foreach($name in $before.Keys){$disabled[$name]=$false}
+            $disabled
+        }
+        try {
+            GO-SetExperimentState $Id $target
+        } catch {
+            $failure=$_
+            try { GO-SetExperimentState $Id $before }
+            catch { throw "Apply failed: $failure. Rollback failed: $_. The saved baseline is available for Reset." }
+            throw $failure
+        }
+    }
+
+    function Global:GO-ResetCs2Experiment {
+        param([ValidateSet(37,38)][int]$Id)
+        $backup=GO-ReadUsbBackup $Id
+        if(-not $backup){throw 'No original experimental state was saved.'}
+        $state=[ordered]@{}
+        foreach($property in $backup.State.PSObject.Properties){$state[$property.Name]=$property.Value}
+        GO-SetExperimentState $Id $state
+        GO-ArchiveUsbBackup $Id
+    }
+
     function Global:GO-GetTweakState {
         param($Tweak)
         try {
@@ -795,7 +950,7 @@ namespace WindowsAcolyteInputV1 {
            Check={ (GO-GetReg "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" "PowerThrottlingOff") -eq 1 };
            Apply={ GO-SetDW "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" "PowerThrottlingOff" 1 };
            Revert={ GO-DelReg "HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" "PowerThrottlingOff" } }
-        @{ Id=7; Group="Power / CPU"; Risk=0; NeedsReboot=$false;
+        @{ Id=7; Group="Power / CPU"; Risk=0; NeedsReboot=$true;
            Label="System Responsiveness = 10";
            SimpleShort='Changes how a Windows media scheduler shares processor time.';
            SimpleLong='Imagine several jobs taking turns at one desk. This changes one rule Windows uses to share that desk between special media work and lower-priority work. It does not give every game a fixed extra share or guarantee more frames.';
@@ -1156,6 +1311,26 @@ namespace WindowsAcolyteInputV1 {
            FPSGain='Desktop pointer feel; no Raw Input/FPS claim';
            Check={ (GO-ReadInputState 35).Values[2] -eq 0 };
            Apply={ GO-ApplyInputOption 35 }; Revert={ GO-ResetInputOption 35 } }
+        @{ Id=37; Group="CS2 Experiments"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
+           Label='Disable CEIP tasks (experimental)';
+           SimpleShort='Disables Consolidator and, where present, UsbCeip.';
+           SimpleLong='Only these two scheduled tasks are changed. Their original enabled states are restored by Reset.';
+           Impact='Less scheduled activity if either task runs during play. A CS2 benefit requires measurement.';
+           ShortDesc='Changes task enablement under Microsoft Windows Customer Experience Improvement Program.';
+           LongDesc='Consolidator must be present. UsbCeip is included only when present. The tasks are neither deleted nor stopped if already running. A saved baseline is required for Reset.';
+           Available={ (GO-GetExperimentState 37).Contains('Consolidator') }; UnavailableReason='Consolidator was not found.';
+           Check={ $state=GO-GetExperimentState 37; $state.Contains('Consolidator') -and $true -notin $state.Values };
+           Apply={ GO-ApplyCs2Experiment 37 }; Revert={ GO-ResetCs2Experiment 37 } }
+        @{ Id=38; Group="CS2 Experiments"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
+           Label='Limit BITS background bandwidth (experimental)';
+           SimpleShort='Requests a 2,048 kbit/s BITS background limit from 18:00 to 23:00 local time.';
+           SimpleLong='Outside the window BITS can use available unused bandwidth. The policy does not limit all downloads.';
+           Impact='Potentially slower BITS transfers during the window. A CS2 benefit requires measurement.';
+           ShortDesc='Configures the local BITS bandwidth schedule policy.';
+           LongDesc='The stored policy is verified. Windows policy refresh or management may override it. Reset restores the saved DWORD values and removes values originally absent.';
+           Check={ $state=GO-GetExperimentState 38; $target=GO-GetBitsExperimentTarget
+                   @($target.Keys | Where-Object {$state[$_] -ne $target[$_]}).Count -eq 0 };
+           Apply={ GO-ApplyCs2Experiment 38 }; Revert={ GO-ResetCs2Experiment 38 } }
     )
 
     # Relation notes remain available in details, review and Reset confirmations.
@@ -1189,7 +1364,7 @@ namespace WindowsAcolyteInputV1 {
         param($Risk)
         switch ($Risk) { 0{return Get-PowerToolsBrush "Success"} 1{return Get-PowerToolsBrush "Warning"} 2{return Get-PowerToolsBrush "Danger"} }
     }
-    function Global:GO-GetRiskLabel { param($Risk) switch ($Risk) { 0{"LOW"} 1{"MODERATE"} 2{"HIGH"} } }
+    function Global:GO-GetRiskLabel { param($Risk) switch ($Risk) { 0{"LOW RISK"} 1{"MEDIUM RISK"} 2{"HIGH RISK"} } }
 
     function Global:GO-UpdateApplyState {
         $selected=@($script:GO_tweaks | Where-Object { $cb=$script:GO_checkboxes[$_.Id];$cb -and $cb.IsEnabled -and $cb.IsChecked })
@@ -1202,7 +1377,7 @@ namespace WindowsAcolyteInputV1 {
         }
     }
     function Global:GO-SelectTweaks {
-        param([ValidateSet('All','Missing','Safe','None','Recommended')][string]$Mode)
+        param([ValidateSet('All','Missing','Safe','Medium','High','None','Recommended')][string]$Mode)
         # Deterministic order; bulk selections preserve already active mutex presets.
         foreach ($cb in $script:GO_checkboxes.Values) { if ($cb.IsEnabled) { $cb.IsChecked = $false } }
         $chosenGroups = @{}
@@ -1211,6 +1386,8 @@ namespace WindowsAcolyteInputV1 {
             if (-not $cb -or -not $cb.IsEnabled -or $Mode -eq 'None') { continue }
             if ($t.Optional) { continue }
             if ($Mode -eq 'Safe' -and $t.Risk -ne 0) { continue }
+            if ($Mode -eq 'Medium' -and $t.Risk -ne 1) { continue }
+            if ($Mode -eq 'High' -and $t.Risk -ne 2) { continue }
             if ($Mode -eq 'Recommended' -and -not (GO-IsRecommended $t.Id)) { continue }
             if ($t.Mutex) {
                 $activeSibling = $script:GO_tweaks | Where-Object {
@@ -1317,7 +1494,7 @@ namespace WindowsAcolyteInputV1 {
         GO-AddDescriptionSection $Panel 'CONFIGURATION STATUS' $(if($presentation.Status -eq 'MISSING'){'NOT APPLIED'}else{$presentation.Status})
         [void]$Panel.Children.Add((GO-NewText $presentation.Message 11 'TextMid'))
         GO-AddDescriptionSection $Panel 'IN PLAIN ENGLISH' $Tweak.SimpleShort
-        GO-AddDescriptionSection $Panel 'RISK / RESTART' ("$(GO-GetRiskLabel $Tweak.Risk) risk. " + $(if($Tweak.NeedsReboot){'Restart required.'}else{'No restart requested.'}))
+        GO-AddDescriptionSection $Panel 'RISK / RESTART' ("$(GO-GetRiskLabel $Tweak.Risk). " + $(if($Tweak.NeedsReboot){'Restart required.'}else{'No restart requested.'}))
         if($Tweak.Id -in @(1,2)){
             GO-AddDescriptionSection $Panel 'ANTI-CHEAT' 'FACEIT and VALORANT / Vanguard can require memory integrity and virtualization-based security. Keep these protections enabled when required by the client.'
         }
@@ -1496,6 +1673,7 @@ namespace WindowsAcolyteInputV1 {
             30='USB suspend override → Experimental';31='USB root-hub power-off → Prevent'
             32='Filter Keys & shortcut → Off';33='Sticky Keys & shortcut → Off';34='USB selective suspend → Off (AC/DC)'
             35='Pointer acceleration → Off'
+            37='CEIP tasks → Off';38='BITS → 2,048 kbit/s, 18:00–23:00'
         }
         if($titles.ContainsKey([int]$Tweak.Id)){return $titles[[int]$Tweak.Id]}
         return $Tweak.Label
@@ -1558,7 +1736,7 @@ namespace WindowsAcolyteInputV1 {
             $card=[System.Windows.Controls.Border]::new();$card.Padding='7,2';$card.BorderThickness='0,0,0,1'
             $card.BorderBrush=Get-PowerToolsBrush 'Divider';$card.Tag=$t.Id
             $header=[System.Windows.Controls.Grid]::new()
-            foreach($width in @('106','24','*','63','58','Auto')){$col=[System.Windows.Controls.ColumnDefinition]::new();$col.Width=$width;[void]$header.ColumnDefinitions.Add($col)}
+            foreach($width in @('106','24','*','88','84','Auto')){$col=[System.Windows.Controls.ColumnDefinition]::new();$col.Width=$width;[void]$header.ColumnDefinitions.Add($col)}
             $badge=[System.Windows.Controls.Border]::new();$badge.Padding='3';$badge.VerticalAlignment='Center'
             $status=GO-NewText $(if($presentation.Status -eq 'MISSING'){'NOT APPLIED'}else{$presentation.Status}) 13 $presentation.Brush -Bold
             $status.Name='TweakStatus';$status.TextWrapping='NoWrap';$status.TextTrimming='CharacterEllipsis'
@@ -1573,7 +1751,9 @@ namespace WindowsAcolyteInputV1 {
             $cb.Add_Checked({GO-HandleMutex $id $true;GO-UpdateApplyState}.GetNewClosure())
             $cb.Add_Unchecked({GO-UpdateApplyState})
             [System.Windows.Controls.Grid]::SetColumn($cb,1);[void]$header.Children.Add($cb)
-            $title=GO-NewText (GO-GetRowTitle $t) 12 'TextDark' -Bold
+            $rowTitle=GO-GetRowTitle $t
+            if($t.Experimental){$rowTitle="EXP · $rowTitle"}
+            $title=GO-NewText $rowTitle 12 'TextDark' -Bold
             [System.Windows.Controls.Grid]::SetColumn($title,2);[void]$header.Children.Add($title)
             $title.TextWrapping='NoWrap'
             $title.TextTrimming='CharacterEllipsis'
@@ -1587,7 +1767,7 @@ namespace WindowsAcolyteInputV1 {
             [void]$header.Children.Add($risk)
             $flags=@()
             if($t.NeedsReboot){$flags+='Restart'}
-            if($t.Optional){$flags+='Opt-in'}
+            if($t.Optional -and -not $t.Experimental){$flags+='Opt-in'}
             if($t.Id -in @(1,2)){$flags+='AC'}
             $hint=GO-NewText ($flags -join ' · ') 10 'TextMid'
             $hint.TextWrapping='NoWrap'
@@ -1612,7 +1792,7 @@ namespace WindowsAcolyteInputV1 {
             }
             $capturedTweak3=$t
             $reset.Add_Click({
-                $resetInfo=if($capturedTweak3.Optional){'Restore the saved original input/USB configuration. Disconnected hubs or missing plans keep their baseline for a later retry. Accessibility Reset may re-enable previously active assistive features.'}else{'Reset may also affect settings sharing the same values. Original pre-app values are not restored.'}
+                $resetInfo=if($capturedTweak3.Optional){'Restore the saved original configuration. Disconnected hubs or missing plans keep their baseline for a later retry. Accessibility Reset may re-enable previously active assistive features.'}else{'Reset may also affect settings sharing the same values. Original pre-app values are not restored.'}
                 $r=[System.Windows.MessageBox]::Show("Reset '$($capturedTweak3.Label)'?`n`n$($capturedTweak3.Note)`n`n$resetInfo",'Confirm Reset',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
                 if($r -eq [System.Windows.MessageBoxResult]::Yes){
                     $before=GO-GetStateSnapshot
@@ -1735,7 +1915,7 @@ namespace WindowsAcolyteInputV1 {
     }
 
     function Global:GO-RevertAll {
-        $res = [System.Windows.MessageBox]::Show("Reset all managed settings to the module's reset presets?`n`nThis enables HVCI/VBS, switches to Balanced, resets priority to 38 (0x26) and removes custom network settings. Shared settings and the separate Ultimate Performance module's active plan are affected. Optional input/USB controls instead restore saved original states only; no backup means unchanged. This includes pointer speed and may re-enable previously active accessibility features. Missing hubs/plans retain their baseline.`n`nContinue?","Confirm Reset",[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
+        $res = [System.Windows.MessageBox]::Show("Reset all managed settings to the module's reset presets?`n`nThis enables HVCI/VBS, switches to Balanced, resets priority to 38 (0x26) and removes custom network settings. Shared settings and the separate Ultimate Performance module's active plan are affected. Optional controls instead restore saved original states only; no backup means unchanged. This includes pointer speed and may re-enable previously active accessibility features. Missing hubs/plans retain their baseline.`n`nContinue?","Confirm Reset",[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
         if ($res -ne [System.Windows.MessageBoxResult]::Yes) { return }
         $before = GO-GetStateSnapshot
         GO-AddLog "Resetting all managed settings..." "INFO"
@@ -1764,10 +1944,6 @@ namespace WindowsAcolyteInputV1 {
     GO-RenderList
     GO-AddLog "Status check complete. Browse the grouped list or use Find next. No changes are preselected." "INFO"
 
-    $script:GO_selAll.Add_Click({ GO-SelectTweaks All })
-    $script:GO_selMissing.Add_Click({ GO-SelectTweaks Missing })
-    $script:GO_selSafe.Add_Click({ GO-SelectTweaks Safe })
-    $script:GO_selNone.Add_Click({ GO-SelectTweaks None })
     $script:GO_recheckBtn.Add_Click({ GO-RenderList; GO-AddLog "Rechecked all tweaks." "INFO" })
     $script:GO_loadProfBtn.Add_Click({ GO-LoadProfile })
     $script:GO_saveProfBtn.Add_Click({ GO-SaveProfile })

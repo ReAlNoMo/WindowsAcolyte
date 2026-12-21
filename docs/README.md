@@ -1,6 +1,6 @@
 # WindowsAcolyte - Project Overview
 
-Current version: `v2.1.11` (2026-12-21).
+Current version: `v2.1.12` (2026-12-21).
 
 This overview accompanies the [main README](https://github.com/ReAlNoMo/WindowsAcolyte/blob/main/README.md). Paths below are relative to the Git repository root. The local workspace also keeps a matching copy of this overview one directory above the checkout.
 
@@ -16,7 +16,7 @@ WindowsAcolyte is a Windows PowerShell 7 + WPF desktop toolkit for administratio
 | Explorer View Normalizer | Windows Tools | Discover folder templates, repair saved Explorer/dialog grouping, conflict readback, selected-only apply, view backups/restore, optional small desktop icons |
 | Hardware Inventory | Diagnostics | CIM/WMI inventory and desktop HTML report |
 | Sandboxie Browser Launcher | Security | Detect browsers and Sandboxie, start supported browsers sandboxed |
-| Windows 11 Gaming Optimizer | Gaming Performance | One grouped list of 35 compact rows with always-visible actions, search navigation, FACEIT/VALORANT deselection, profiles and pre-Apply review |
+| Windows 11 Gaming Optimizer | Gaming Performance | One grouped list of 37 compact rows with always-visible actions, search navigation, FACEIT/VALORANT deselection, profiles and pre-Apply review |
 | Linux ISO Downloader | Downloader | Distro variants, desktop/server presets, per-ISO progress, parallel downloads and fallback |
 | AV Scanner Downloader | Downloader | Portable scanner downloads, source checks and progress |
 | WindowsAcolyte Desktop Shortcut Creator | Windows Tools | Create Install or Online shortcuts using either the GitHub or Website starter |
@@ -27,7 +27,7 @@ WindowsAcolyte is a Windows PowerShell 7 + WPF desktop toolkit for administratio
 
 The Linux ISO downloader does not verify checksums or resume interrupted downloads. The AV scanner downloader checks the file size and MZ executable header, not a checksum or publisher signature. Verify downloads independently using official publisher checksums or signatures before use.
 
-The Gaming Optimizer shows PC details, grouped command buttons and a three-line activity log. Search jumps within the full list. Details open separately and Reset stays visible, disabled when unavailable. The FACEIT and VALORANT buttons remove pending memory-integrity and VBS disable tweaks.
+The Gaming Optimizer shows PC details, grouped command buttons and a three-line activity log. Search jumps within the full list. Details open separately and Reset stays visible, disabled when unavailable. The FACEIT and VALORANT buttons remove pending memory-integrity and VBS disable tweaks. Select all and the three risk buttons select eligible standard settings. Optional CEIP and BITS experiments retain their original states for Reset. The fixed-refresh experiment opens a guide and Windows Display settings for manual selection and restoration.
 
 The shell uses logo-aligned navy/gold Light and Dark themes with tonal backgrounds and labeled green/red status colors. Each launch starts in Dark mode, with a full logo frame and a one-time request to bring the rendered main window to the foreground and give it keyboard focus. Switching themes preserves the open view and selections; the hardware HTML report follows the same palette. The shell also supports category tiles, JSONL exception logging and an active-operation guard for downloads/hash/report work during theme changes, navigation and app close. Documentation screenshots may show an earlier version.
 
@@ -132,7 +132,7 @@ Create desktop shortcuts in **Windows Tools > WindowsAcolyte Desktop Shortcut Cr
 | `%LOCALAPPDATA%\WindowsAcolyte\ExplorerViewBackups` | Typed current-user folder-view/template/history snapshots; keep private |
 | `%ProgramFiles%\WindowsAcolyte-Run-*` | Temporary runtime with access limited to Administrators and SYSTEM |
 | `%LOCALAPPDATA%\WindowsAcolyte\GamingOptimizer` | Gaming optimizer profile JSON files |
-| `%ProgramData%\WindowsAcolyte\GamingOptimizer` | Saved original optional input/USB settings, including user-SID-scoped input backups |
+| `%ProgramData%\WindowsAcolyte\GamingOptimizer` | Saved original optional input/USB, CEIP and BITS settings, including user-SID-scoped input backups |
 | `%ProgramData%\WindowsAcolyte\ShortcutArrowOverlay` | Protected transparent ICO and original typed overlay value |
 | `%USERPROFILE%` and Desktop/Downloads folders | Default report and downloader destinations |
 
@@ -165,7 +165,7 @@ pwsh -NoProfile -File .\tests\Test-LocalUpdater.ps1
 powershell.exe -NoProfile -File .\tests\Test-LocalUpdater.ps1
 ```
 
-These scripts cover isolated temporary HKCU/file IO, simulated system writes/hub providers/power plans, WPF views and link routing, compact Gaming Optimizer rows, search navigation, selection persistence, anti-cheat deselection, detail dialogs and review cancellation at 540/900/1280 pixels in both themes, plus short/actual shell viewports and updater online-check gating, changed/missing files, document synchronization, corrupt downloads, syntax errors, locks and rollback. They do not establish full live hardware, driver, download-source or game-performance correctness. `Test-GamingOptimizerAudit.ps1 -ReadOnly` additionally reads production status from the current machine.
+These scripts cover isolated temporary HKCU/file IO, simulated system writes, hub providers, power plans and CEIP/BITS Apply and Reset, WPF views and link routing, compact Gaming Optimizer rows, search navigation, selection persistence, anti-cheat deselection, detail dialogs and review cancellation at 540/900/1280 pixels in both themes, plus short/actual shell viewports and updater online-check gating, changed/missing files, document synchronization, corrupt downloads, syntax errors, locks and rollback. They do not establish full live hardware, driver, download-source or game-performance correctness. `Test-GamingOptimizerAudit.ps1 -ReadOnly` additionally reads production status from the current machine.
 
 ## Build and deployment
 

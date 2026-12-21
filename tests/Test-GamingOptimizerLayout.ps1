@@ -55,19 +55,33 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         foreach($line in 1..8){GO-AddLog "Synthetic activity line $line" 'INFO'}
         Arrange-Workspace $view $width 700
         $headings=@($script:GO_tweakList.Items | Where-Object {$_ -is [Windows.Controls.TextBlock]})
-        Assert-Layout ($script:GO_cardViews.Count -eq 35 -and $headings.Count -eq 8 -and @(Get-VisibleIds).Count -eq 35) "Complete list with eight headings: $theme/$width"
+        Assert-Layout ($script:GO_cardViews.Count -eq 37 -and $headings.Count -eq 9 -and @(Get-VisibleIds).Count -eq 37) "Complete list with nine headings: $theme/$width"
         Assert-Layout (-not $view.FindName('CategoryRail') -and -not $view.FindName('CategoryPicker')) "No category switching: $theme/$width"
         Assert-Layout (-not $script:GO_applyBtn.IsEnabled) "No automatic pending changes: $theme/$width"
-        foreach($button in @('FaceitBtn','ValorantBtn','LoadProfileBtn','SaveProfileBtn','SelectNoneBtn','RecheckBtn','RevertBtn','FindBtn')){
+        foreach($button in @('FaceitBtn','ValorantBtn','LoadProfileBtn','SaveProfileBtn','SelectAllBtn','SelectSafeBtn','SelectMediumBtn','SelectHighBtn','SelectNoneBtn','DisplayExperimentBtn','RecheckBtn','RevertBtn','FindBtn')){
             Assert-Layout ($view.FindName($button).Visibility -eq 'Visible') "Commands permanently visible: $button/$theme/$width"
         }
         Assert-Layout ($script:GO_logArea.Visibility -eq 'Visible' -and -not $view.FindName('LogExpander')) "Log is permanently visible: $theme/$width"
         Assert-Layout ($script:GO_logScroller.ActualHeight -eq 54 -and $script:GO_logBox.LineHeight -eq 18 -and $script:GO_logBox.LineStackingStrategy -eq 'BlockLineHeight') "Log viewport is exactly three text lines: $theme/$width"
         Assert-Layout ($script:GO_logBox.Text -like '*Synthetic activity line 1*' -and $script:GO_logBox.Text -like '*Synthetic activity line 8*') "Older log messages remain available by scrolling: $theme/$width"
+        foreach($choice in @{SelectSafeBtn=0;SelectMediumBtn=1;SelectHighBtn=2;SelectAllBtn=-1}.GetEnumerator()){
+            $view.FindName($choice.Key).RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+            $selected=@($script:GO_tweaks | Where-Object {$script:GO_checkboxes[$_.Id].IsChecked})
+            $expected=@($script:GO_tweaks | Where-Object {
+                -not $_.Optional -and $_.Id -ne 9 -and $script:GO_checkboxes[$_.Id].IsEnabled -and
+                    ($choice.Value -eq -1 -or $_.Risk -eq $choice.Value)
+            })
+            Assert-Layout ($selected.Count -gt 0 -and ($selected.Id -join ',') -eq ($expected.Id -join ',')) "Eligible selections only: $($choice.Key)/$theme/$width"
+        }
+        $view.FindName('SelectNoneBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+        Assert-Layout (-not $script:GO_applyBtn.IsEnabled) "Selection clears: $theme/$width"
         foreach($t in $script:GO_tweaks){
             $row=$script:GO_cardViews[$t.Id]
             $risk=$row.Child.Children[3]
             $actions=$row.Child.Children[5]
+            $risk.Measure([Windows.Size]::new([double]::PositiveInfinity,40))
+            $labels=@('LOW RISK','MEDIUM RISK','HIGH RISK')
+            Assert-Layout ($risk.Text -eq $labels[$t.Risk] -and $risk.DesiredSize.Width -le $row.Child.ColumnDefinitions[3].ActualWidth) "Full risk label visible: #$($t.Id)/$theme/$width"
             Assert-Layout ($row.Child.RowDefinitions.Count -eq 0 -and $row.ActualHeight -le 40) "One compact row: #$($t.Id)/$theme/$width"
             Assert-Layout ([object]::ReferenceEquals($risk.Foreground,(GO-GetRiskColor $t.Risk))) "Semantic risk color: #$($t.Id)/$theme/$width"
             Assert-Layout ($actions.Children.Count -eq 2 -and $actions.Children[1].Visibility -eq 'Visible') "Details and Reset rendered: #$($t.Id)/$theme/$width"
@@ -77,10 +91,10 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         $script:GO_checkboxes[9].IsChecked=$true
         $script:GO_search.Text='AutoGameModeEnabled'
         $view.FindName('FindBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-        Assert-Layout ($script:GO_logBox.Text -like '*Match 1/1:*Windows Game Mode*' -and @(Get-VisibleIds).Count -eq 35) "Technical search jumps without filtering: $theme/$width"
+        Assert-Layout ($script:GO_logBox.Text -like '*Match 1/1:*Windows Game Mode*' -and @(Get-VisibleIds).Count -eq 37) "Technical search jumps without filtering: $theme/$width"
         $script:GO_statusFilter.SelectedIndex=1
         GO-FindNext
-        Assert-Layout ($script:GO_logBox.Text -like '*No tweaks match the search and status.*' -and @(Get-VisibleIds).Count -eq 35) "Status narrows search without hiding buttons: $theme/$width"
+        Assert-Layout ($script:GO_logBox.Text -like '*No tweaks match the search and status.*' -and @(Get-VisibleIds).Count -eq 37) "Status narrows search without hiding buttons: $theme/$width"
         $view.FindName('ClearSearchBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
         GO-RenderList -States $states
         Assert-Layout ($script:GO_checkboxes[9].IsChecked -and $script:GO_checkboxes[12].IsChecked) "Recheck retains pending choices: $theme/$width"
