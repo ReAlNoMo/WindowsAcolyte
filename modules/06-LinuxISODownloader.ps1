@@ -5,7 +5,7 @@
 Register-PowerToolsModule `
     -Id          "linux-iso-downloader" `
     -Name        "Linux ISO Downloader" `
-    -Description "Download Ubuntu, Debian, Fedora, Arch, CachyOS, Pop!_OS, and Bazzite ISOs. Verify checksums separately." `
+    -Description "Download Ubuntu, Debian, Fedora, Arch, CachyOS, Pop!_OS, Bazzite, and Nobara ISOs. Verify checksums separately." `
     -Category    "Downloads" `
     -Show        {
 
@@ -74,6 +74,7 @@ Register-PowerToolsModule `
                 <CheckBox x:Name="CbArch" Content="Arch Linux" IsThreeState="True" IsChecked="True" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbCachyOS" Content="CachyOS" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbBazzite" Content="Bazzite" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
+                <CheckBox x:Name="CbNobara" Content="Nobara" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbPopOS" Content="Pop!_OS" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
             </WrapPanel>
         </Border>
@@ -110,6 +111,9 @@ Register-PowerToolsModule `
                 <WrapPanel ItemWidth="225">
                     <CheckBox x:Name="CbBazziteDeck" Content="Bazzite Steam Mode (AMD/Intel Arc)" Margin="0,4" FontSize="12"/>
                     <CheckBox x:Name="CbBazziteDeckNvidia" Content="Bazzite Steam Mode (NVIDIA Beta)" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbCachyOSHandheld" Content="CachyOS Handheld" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbNobaraHtpc" Content="Nobara Steam-HTPC" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbNobaraHandheld" Content="Nobara Steam-Handheld" Margin="0,4" FontSize="12"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -307,6 +311,12 @@ Register-PowerToolsModule `
     $Global:ISO_cbPopOS     = $view.FindName("CbPopOS")
     $Global:ISO_cbPopOSNvidia = $view.FindName("CbPopOSNvidia")
     $Global:ISO_cbPopOSIntel  = $view.FindName("CbPopOSIntel")
+    $Global:ISO_cbCachyOSHandheld = $view.FindName("CbCachyOSHandheld")
+    $Global:ISO_cbNobara = $view.FindName("CbNobara")
+    $Global:ISO_nobaraVariants = @(
+        @{ Control = $view.FindName("CbNobaraHtpc"); Edition = "Steam-HTPC" }
+        @{ Control = $view.FindName("CbNobaraHandheld"); Edition = "Steam-Handheld" }
+    )
     $Global:ISO_cbBazzite = $view.FindName("CbBazzite")
     $Global:ISO_bazziteVariants = @(
         @{ Control = $view.FindName("CbBazziteDesktop"); Image = "bazzite"; Gaming = $false }
@@ -351,13 +361,14 @@ Register-PowerToolsModule `
         $Global:ISO_cbDebian, $Global:ISO_cbDebianNetinst, $Global:ISO_cbDebianLive,
         $Global:ISO_cbFedora, $Global:ISO_cbFedoraWorkstation, $Global:ISO_cbFedoraServer,
         $Global:ISO_cbArch, $Global:ISO_cbArchInstaller,
-        $Global:ISO_cbCachyOS, $Global:ISO_cbCachyOSDesktop,
+        $Global:ISO_cbCachyOS, $Global:ISO_cbCachyOSDesktop, $Global:ISO_cbCachyOSHandheld,
+        $Global:ISO_cbNobara,
         $Global:ISO_cbPopOS, $Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel
     )) {
         if ($cb) { $cb.Foreground = $Global:PTS_Brush["TextMid"] }
     }
     $Global:ISO_cbBazzite.Foreground = $Global:PTS_Brush["TextMid"]
-    foreach ($variant in $Global:ISO_bazziteVariants) {
+    foreach ($variant in ($Global:ISO_bazziteVariants + $Global:ISO_nobaraVariants)) {
         $variant.Control.Foreground = $Global:PTS_Brush["TextMid"]
     }
     $Global:ISO_logBox.Foreground   = $Global:PTS_Brush["TextMuted"]
@@ -495,7 +506,8 @@ Register-PowerToolsModule `
         ISO-UpdateParentSelection -Parent $Global:ISO_cbDebian  -Children @($Global:ISO_cbDebianNetinst, $Global:ISO_cbDebianLive)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbFedora  -Children @($Global:ISO_cbFedoraWorkstation, $Global:ISO_cbFedoraServer)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbArch    -Children @($Global:ISO_cbArchInstaller)
-        ISO-UpdateParentSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop)
+        ISO-UpdateParentSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop, $Global:ISO_cbCachyOSHandheld)
+        ISO-UpdateParentSelection -Parent $Global:ISO_cbNobara -Children @($Global:ISO_nobaraVariants.Control)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbPopOS   -Children @($Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbBazzite -Children @($Global:ISO_bazziteVariants.Control)
     }
@@ -516,6 +528,10 @@ Register-PowerToolsModule `
             $Global:ISO_optionSync = $true
             foreach ($child in $children) {
                 if ($child) { $child.IsChecked = $false }
+            }
+            $Global:ISO_cbCachyOSHandheld.IsChecked = $Mode -eq "All"
+            foreach ($variant in $Global:ISO_nobaraVariants) {
+                $variant.Control.IsChecked = $Mode -eq "All"
             }
             foreach ($variant in $Global:ISO_bazziteVariants) {
                 $variant.Control.IsChecked = $Mode -eq "All" -or ($Mode -eq "Desktop" -and -not $variant.Gaming)
@@ -553,7 +569,8 @@ Register-PowerToolsModule `
     ISO-WireDistroSelection -Parent $Global:ISO_cbDebian  -Children @($Global:ISO_cbDebianNetinst, $Global:ISO_cbDebianLive)
     ISO-WireDistroSelection -Parent $Global:ISO_cbFedora  -Children @($Global:ISO_cbFedoraWorkstation, $Global:ISO_cbFedoraServer)
     ISO-WireDistroSelection -Parent $Global:ISO_cbArch    -Children @($Global:ISO_cbArchInstaller)
-    ISO-WireDistroSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop)
+    ISO-WireDistroSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop, $Global:ISO_cbCachyOSHandheld)
+    ISO-WireDistroSelection -Parent $Global:ISO_cbNobara -Children @($Global:ISO_nobaraVariants.Control)
     ISO-WireDistroSelection -Parent $Global:ISO_cbPopOS   -Children @($Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel)
 
     ISO-WireDistroSelection -Parent $Global:ISO_cbBazzite -Children @($Global:ISO_bazziteVariants.Control)
@@ -1037,18 +1054,23 @@ Register-PowerToolsModule `
     }
 
     function Global:ISO-GetLatestCachyOSUrls {
+        param([ValidateSet("desktop","handheld")][string]$Edition = "desktop")
+
         ISO-EnableTls
         try {
-            $index = Invoke-WebRequest -UseBasicParsing -Uri "https://mirror.cachyos.org/ISO/desktop/" -TimeoutSec 8 -ErrorAction Stop
+            $index = Invoke-WebRequest -UseBasicParsing -Uri "https://mirror.cachyos.org/ISO/$Edition/" -TimeoutSec 8 -ErrorAction Stop
             $dirs = $index.Links | Where-Object { $_.href -match "^\d{6}/$" } | ForEach-Object { $_.href.TrimEnd("/") }
             if (-not $dirs -or $dirs.Count -eq 0) { return @() }
 
             $latestDir = ($dirs | Sort-Object -Descending | Select-Object -First 1)
-            $dirPage = Invoke-WebRequest -UseBasicParsing -Uri "https://mirror.cachyos.org/ISO/desktop/$latestDir/" -TimeoutSec 8 -ErrorAction Stop
-            $iso = $dirPage.Links | Where-Object { $_.href -match "^cachyos-desktop-linux-\d{6}\.iso$" } | Select-Object -First 1 -ExpandProperty href
-            if (-not $iso) { $iso = "cachyos-desktop-linux-$latestDir.iso" }
+            $dirPage = Invoke-WebRequest -UseBasicParsing -Uri "https://mirror.cachyos.org/ISO/$Edition/$latestDir/" -TimeoutSec 8 -ErrorAction Stop
+            $iso = $dirPage.Links | Where-Object { $_.href -match "^cachyos-$Edition-linux-\d{6}\.iso$" } | Select-Object -First 1 -ExpandProperty href
+            if (-not $iso) { $iso = "cachyos-$Edition-linux-$latestDir.iso" }
 
-            return @("https://mirror.cachyos.org/ISO/desktop/$latestDir/$iso")
+            return @(
+                "https://mirror.cachyos.org/ISO/$Edition/$latestDir/$iso",
+                "https://iso.cachyos.org/$Edition/$latestDir/$iso"
+            )
         } catch {
             return @()
         }
@@ -1057,6 +1079,21 @@ Register-PowerToolsModule `
     # ===========================================================================
     # ISO DEFINITIONS
     # ===========================================================================
+    function Global:ISO-GetNobaraSteamImageUrls {
+        ISO-EnableTls
+        $urls = @{}
+        try {
+            $page = Invoke-WebRequest -UseBasicParsing -Uri "https://nobaraproject.org/download.html" -TimeoutSec 8 -ErrorAction Stop
+            $pattern = 'data-url="(?<url>https://nobara-images\.nobaraproject\.org/Nobara-\d+-(?<edition>Steam-HTPC|Steam-Handheld)-\d{4}-\d{2}-\d{2}\.iso)"'
+            foreach ($match in [regex]::Matches($page.Content, $pattern)) {
+                $urls[$match.Groups["edition"].Value] = $match.Groups["url"].Value
+            }
+        } catch {
+            ISO-AddLog "Could not read the official Nobara download page: $($_.Exception.Message)" "WARN"
+        }
+        return $urls
+    }
+
     function Global:ISO-GetJobList {
         param([string]$Dest, [System.Threading.CancellationToken]$Token)
 
@@ -1192,6 +1229,43 @@ Register-PowerToolsModule `
                 FileName = "cachyos-latest-amd64.iso"
                 OutFile  = Join-Path $Dest "cachyos-latest-amd64.iso"
                 UrlList  = @($cachyUrls)
+            }
+        }
+
+        if (ISO-IsChecked $Global:ISO_cbCachyOSHandheld) {
+            $cachyUrls = ISO-GetLatestCachyOSUrls -Edition handheld
+            if (-not $cachyUrls) {
+                ISO-AddLog "Using the known CachyOS Handheld release (260628)." "WARN"
+                $cachyUrls = @(
+                    "https://mirror.cachyos.org/ISO/handheld/260628/cachyos-handheld-linux-260628.iso",
+                    "https://iso.cachyos.org/handheld/260628/cachyos-handheld-linux-260628.iso"
+                )
+            }
+            $jobs += @{
+                IsoName  = "CachyOS Handheld"
+                FileName = "cachyos-handheld-latest-amd64.iso"
+                OutFile  = Join-Path $Dest "cachyos-handheld-latest-amd64.iso"
+                UrlList  = @($cachyUrls)
+            }
+        }
+
+        $nobaraSelected = @($Global:ISO_nobaraVariants | Where-Object { ISO-IsChecked $_.Control })
+        if ($nobaraSelected.Count -gt 0) {
+            $nobaraUrls = ISO-GetNobaraSteamImageUrls
+            foreach ($variant in $nobaraSelected) {
+                $edition = $variant.Edition
+                $url = $nobaraUrls[$edition]
+                if (-not $url) {
+                    ISO-AddLog "Using the known Nobara $edition release (44, 2026-12-11)." "WARN"
+                    $url = "https://nobara-images.nobaraproject.org/Nobara-44-$edition-2026-12-11.iso"
+                }
+                $fileName = ([uri]$url).Segments[-1]
+                $jobs += @{
+                    IsoName  = $variant.Control.Content
+                    FileName = $fileName
+                    OutFile  = Join-Path $Dest $fileName
+                    UrlList  = @($url)
+                }
             }
         }
 
@@ -1560,7 +1634,8 @@ Register-PowerToolsModule `
             if (ISO-IsChecked $Global:ISO_cbCachyOSDesktop)   { $selectedNames += "CachyOS Desktop" }
             if (ISO-IsChecked $Global:ISO_cbPopOSNvidia)      { $selectedNames += "Pop!_OS NVIDIA" }
             if (ISO-IsChecked $Global:ISO_cbPopOSIntel)       { $selectedNames += "Pop!_OS Intel/AMD" }
-            foreach ($variant in $Global:ISO_bazziteVariants) {
+            if (ISO-IsChecked $Global:ISO_cbCachyOSHandheld) { $selectedNames += "CachyOS Handheld" }
+            foreach ($variant in ($Global:ISO_bazziteVariants + $Global:ISO_nobaraVariants)) {
                 if (ISO-IsChecked $variant.Control) { $selectedNames += $variant.Control.Content }
             }
             ISO-AddLog "Selected distributions: $($selectedNames -join ', ')" "INFO"

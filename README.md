@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.14`
+**Current version:** `v2.1.15`
 
 ### Shared processing indicator
 
@@ -590,7 +590,8 @@ Sources reviewed on 2026-10-26: [MSI](https://www.msi.com/Landing/afterburner/af
 | Debian | Netinst (Server), Live Desktop | ✅ Both | debian.org |
 | Fedora | Workstation (Consumer), Server | ✅ Both | fedoraproject.org |
 | Arch Linux | Installer ISO | ✅ | archlinux.org |
-| CachyOS | Desktop | ❌ Opt-in | cachyos.org |
+| CachyOS | Desktop, Handheld (Gaming) | ❌ Opt-in | [CachyOS downloads](https://cachyos.org/download/) |
+| Nobara | Steam-HTPC, Steam-Handheld (Gaming) | ❌ Opt-in | [Nobara downloads](https://nobaraproject.org/download.html) |
 | Pop!_OS | Desktop NVIDIA, Desktop Intel/AMD | ❌ Opt-in | pop-os.org |
 | Bazzite | KDE Desktop (AMD/Intel, NVIDIA GTX 16/RTX, NVIDIA Legacy); Steam Gaming Mode (AMD/Intel Arc, NVIDIA Beta) | ❌ Opt-in | [Bazzite image picker](https://bazzite.gg/) |
 
@@ -859,7 +860,10 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.14 (Current) - 2026-12-21
+## v2.1.15 (Current) - 2026-12-21
+- Add Nobara Steam-HTPC, Nobara Steam-Handheld, and CachyOS Handheld to Linux Gaming Distros.
+
+## v2.1.14 - 2026-12-21
 - Add official Bazzite KDE images and a separate Linux Gaming Distros section for Steam Gaming Mode.
 
 ## v2.1.13 - 2026-12-21
@@ -1015,7 +1019,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.14 • December 2026
+Version 2.1.15 • December 2026
 
 ---
 
