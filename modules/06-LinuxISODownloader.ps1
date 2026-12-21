@@ -42,27 +42,22 @@ Register-PowerToolsModule `
     </StackPanel>
 
     <StackPanel Grid.Row="1" Margin="0,0,0,14">
-        <Grid Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="90"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="110"/>
-                <ColumnDefinition Width="8"/>
-                <ColumnDefinition Width="120"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Text="DISTRIBUTIONS" Foreground="{DynamicResource DynSectionLabel}" FontSize="10"
-                       FontWeight="Bold" VerticalAlignment="Center"/>
-            <Button Grid.Column="1" x:Name="SelectAllDistBtn" Content="All"
-                    Style="{DynamicResource SecondaryButton}" Height="36" FontSize="11"
-                    Padding="12,4" VerticalContentAlignment="Center"/>
-            <Button Grid.Column="3" x:Name="OnlyServerDistBtn" Content="Only Server"
-                    Style="{DynamicResource SecondaryButton}" Height="36" FontSize="11"
-                    Padding="12,4" VerticalContentAlignment="Center"/>
-            <Button Grid.Column="5" x:Name="OnlyDesktopDistBtn" Content="Only Desktop"
-                    Style="{DynamicResource SecondaryButton}" Height="36" FontSize="11"
-                    Padding="12,4" VerticalContentAlignment="Center"/>
-        </Grid>
+        <DockPanel Margin="0,0,0,8">
+            <TextBlock DockPanel.Dock="Left" Text="DISTRIBUTIONS" Foreground="{DynamicResource DynSectionLabel}"
+                       FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <WrapPanel HorizontalAlignment="Right">
+                <Button x:Name="SelectAllDistBtn" Content="All" Style="{DynamicResource SecondaryButton}"
+                        MinWidth="76" Height="36" FontSize="11" Margin="8,0,0,4" Padding="12,4"/>
+                <Button x:Name="OnlyServerDistBtn" Content="Server" Style="{DynamicResource SecondaryButton}"
+                        MinWidth="76" Height="36" FontSize="11" Margin="8,0,0,4" Padding="12,4"/>
+                <Button x:Name="OnlyDesktopDistBtn" Content="Desktop" Style="{DynamicResource SecondaryButton}"
+                        MinWidth="76" Height="36" FontSize="11" Margin="8,0,0,4" Padding="12,4"/>
+                <Button x:Name="OnlyGamingDistBtn" Content="Gaming" Style="{DynamicResource SecondaryButton}"
+                        MinWidth="76" Height="36" FontSize="11" Margin="8,0,0,4" Padding="12,4"/>
+                <Button x:Name="ClearAllDistBtn" Content="Clear All" Style="{DynamicResource SecondaryButton}"
+                        MinWidth="76" Height="36" FontSize="11" Margin="8,0,0,4" Padding="12,4"/>
+            </WrapPanel>
+        </DockPanel>
         <!-- Distribution-family selectors keep parent/child selection available. -->
         <Border Background="{DynamicResource DynTileBg}"
                 BorderBrush="{DynamicResource DynTileBorder}"
@@ -82,7 +77,7 @@ Register-PowerToolsModule `
         <Border Background="{DynamicResource DynTileBg}"
                 BorderBrush="{DynamicResource DynTileBorder}"
                 BorderThickness="1.5" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
-            <StackPanel>
+            <StackPanel x:Name="DesktopEditionChoices">
                 <TextBlock Text="DESKTOP EDITIONS" Foreground="{DynamicResource DynAccent}"
                            FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                 <WrapPanel ItemWidth="190">
@@ -105,7 +100,7 @@ Register-PowerToolsModule `
         <Border Background="{DynamicResource DynTileBg}"
                 BorderBrush="{DynamicResource DynTileBorder}"
                 BorderThickness="1.5" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
-            <StackPanel>
+            <StackPanel x:Name="GamingEditionChoices">
                 <TextBlock Text="LINUX GAMING DISTROS" Foreground="{DynamicResource DynAccent}"
                            FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                 <WrapPanel ItemWidth="225">
@@ -121,7 +116,7 @@ Register-PowerToolsModule `
         <Border Background="{DynamicResource DynTileBg}"
                 BorderBrush="{DynamicResource DynTileBorder}"
                 BorderThickness="1.5" CornerRadius="8" Padding="12,10">
-            <StackPanel>
+            <StackPanel x:Name="ServerEditionChoices">
                 <TextBlock Text="SERVER EDITIONS" Foreground="{DynamicResource DynAccent}"
                            FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
                 <WrapPanel ItemWidth="190">
@@ -319,15 +314,22 @@ Register-PowerToolsModule `
     )
     $Global:ISO_cbBazzite = $view.FindName("CbBazzite")
     $Global:ISO_bazziteVariants = @(
-        @{ Control = $view.FindName("CbBazziteDesktop"); Image = "bazzite"; Gaming = $false }
-        @{ Control = $view.FindName("CbBazziteDesktopNvidia"); Image = "bazzite-nvidia-open"; Gaming = $false }
-        @{ Control = $view.FindName("CbBazziteDesktopLegacy"); Image = "bazzite-nvidia"; Gaming = $false }
-        @{ Control = $view.FindName("CbBazziteDeck"); Image = "bazzite-deck"; Gaming = $true }
-        @{ Control = $view.FindName("CbBazziteDeckNvidia"); Image = "bazzite-deck-nvidia"; Gaming = $true }
+        @{ Control = $view.FindName("CbBazziteDesktop"); Image = "bazzite" }
+        @{ Control = $view.FindName("CbBazziteDesktopNvidia"); Image = "bazzite-nvidia-open" }
+        @{ Control = $view.FindName("CbBazziteDesktopLegacy"); Image = "bazzite-nvidia" }
+        @{ Control = $view.FindName("CbBazziteDeck"); Image = "bazzite-deck" }
+        @{ Control = $view.FindName("CbBazziteDeckNvidia"); Image = "bazzite-deck-nvidia" }
     )
-    $Global:ISO_selectAllDistBtn = $view.FindName("SelectAllDistBtn")
-    $Global:ISO_onlyServerDistBtn = $view.FindName("OnlyServerDistBtn")
-    $Global:ISO_onlyDesktopDistBtn = $view.FindName("OnlyDesktopDistBtn")
+    # Read the same groups that are displayed, so each option belongs to one preset.
+    $Global:ISO_presetGroups = @{}
+    foreach ($group in @("Desktop", "Gaming", "Server")) {
+        $section = $view.FindName("${group}EditionChoices")
+        $Global:ISO_presetGroups[$group] = @(
+            foreach ($panel in $section.Children) {
+                if ($panel -is [System.Windows.Controls.WrapPanel]) { $panel.Children }
+            }
+        )
+    }
     $Global:ISO_parallel    = $view.FindName("ParallelCombo")
     $Global:ISO_startBtn    = $view.FindName("StartBtn")
     $Global:ISO_cancelBtn   = $view.FindName("CancelBtn")
@@ -513,48 +515,14 @@ Register-PowerToolsModule `
     }
 
     function Global:ISO-SetVariantPreset {
-        param([ValidateSet("All","Server","Desktop")][string]$Mode)
-
-        $children = @(
-            $Global:ISO_cbUbuntuDesktop, $Global:ISO_cbUbuntuServer,
-            $Global:ISO_cbDebianNetinst, $Global:ISO_cbDebianLive,
-            $Global:ISO_cbFedoraWorkstation, $Global:ISO_cbFedoraServer,
-            $Global:ISO_cbArchInstaller,
-            $Global:ISO_cbCachyOSDesktop,
-            $Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel
-        )
+        param([ValidateSet("All", "Server", "Desktop", "Gaming", "Clear")][string]$Mode)
 
         try {
             $Global:ISO_optionSync = $true
-            foreach ($child in $children) {
-                if ($child) { $child.IsChecked = $false }
-            }
-            $Global:ISO_cbCachyOSHandheld.IsChecked = $Mode -eq "All"
-            foreach ($variant in $Global:ISO_nobaraVariants) {
-                $variant.Control.IsChecked = $Mode -eq "All"
-            }
-            foreach ($variant in $Global:ISO_bazziteVariants) {
-                $variant.Control.IsChecked = $Mode -eq "All" -or ($Mode -eq "Desktop" -and -not $variant.Gaming)
-            }
-
-            switch ($Mode) {
-                "All" {
-                    foreach ($child in $children) {
-                        if ($child) { $child.IsChecked = $true }
-                    }
-                }
-                "Server" {
-                    $Global:ISO_cbUbuntuServer.IsChecked = $true
-                    $Global:ISO_cbDebianNetinst.IsChecked = $true
-                    $Global:ISO_cbFedoraServer.IsChecked = $true
-                }
-                "Desktop" {
-                    $Global:ISO_cbUbuntuDesktop.IsChecked = $true
-                    $Global:ISO_cbDebianLive.IsChecked = $true
-                    $Global:ISO_cbFedoraWorkstation.IsChecked = $true
-                    $Global:ISO_cbCachyOSDesktop.IsChecked = $true
-                    $Global:ISO_cbPopOSNvidia.IsChecked = $true
-                    $Global:ISO_cbPopOSIntel.IsChecked = $true
+            foreach ($group in $Global:ISO_presetGroups.Keys) {
+                $selected = $Mode -eq "All" -or $Mode -eq $group
+                foreach ($choice in $Global:ISO_presetGroups[$group]) {
+                    $choice.IsChecked = $selected
                 }
             }
         } finally {
@@ -575,9 +543,11 @@ Register-PowerToolsModule `
 
     ISO-WireDistroSelection -Parent $Global:ISO_cbBazzite -Children @($Global:ISO_bazziteVariants.Control)
 
-    $Global:ISO_selectAllDistBtn.Add_Click({ ISO-SetVariantPreset -Mode "All" })
-    $Global:ISO_onlyServerDistBtn.Add_Click({ ISO-SetVariantPreset -Mode "Server" })
-    $Global:ISO_onlyDesktopDistBtn.Add_Click({ ISO-SetVariantPreset -Mode "Desktop" })
+    $view.FindName("SelectAllDistBtn").Add_Click({ ISO-SetVariantPreset -Mode "All" })
+    $view.FindName("OnlyServerDistBtn").Add_Click({ ISO-SetVariantPreset -Mode "Server" })
+    $view.FindName("OnlyDesktopDistBtn").Add_Click({ ISO-SetVariantPreset -Mode "Desktop" })
+    $view.FindName("OnlyGamingDistBtn").Add_Click({ ISO-SetVariantPreset -Mode "Gaming" })
+    $view.FindName("ClearAllDistBtn").Add_Click({ ISO-SetVariantPreset -Mode "Clear" })
 
     function Global:ISO-CleanupBackground {
         if ($null -ne $Global:ISO_bgPS) {

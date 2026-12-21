@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.16`
+**Current version:** `v2.1.17`
 
 ### Shared processing indicator
 
@@ -573,7 +573,7 @@ Sources reviewed on 2026-10-26: [MSI](https://www.msi.com/Landing/afterburner/af
 - Download latest ISOs from official sources
 - Parallel downloads (1–5 concurrent)
 - Parent/child distro selection (main distro = all variants, sub-option = single variant)
-- Preset buttons for All, Only Server, and Only Desktop selections
+- Preset buttons for All, Server, Desktop, Gaming, and Clear All
 - Separate live progress row for every selected ISO
 - No automatic checksum verification; compare the downloaded ISO with a checksum from the distribution's official source using Hash Verifier
 - Auto mirror fallback
@@ -595,7 +595,7 @@ Sources reviewed on 2026-10-26: [MSI](https://www.msi.com/Landing/afterburner/af
 | Pop!_OS | Desktop NVIDIA, Desktop Intel/AMD | ❌ Opt-in | pop-os.org |
 | Bazzite | KDE Desktop (AMD/Intel, NVIDIA GTX 16/RTX, NVIDIA Legacy); Steam Gaming Mode (AMD/Intel Arc, NVIDIA Beta) | ❌ Opt-in | [Bazzite image picker](https://bazzite.gg/) |
 
-> Clicking a main distro selects or clears all of its variants. Selecting only a sub-option downloads only that specific ISO. All includes gaming images; Only Desktop and Only Server exclude them. For Bazzite, use the image picker to confirm compatibility with your hardware.
+> Clicking a main distro selects or clears all of its variants. Selecting only a sub-option downloads only that specific ISO. All selects every edition. Server, Desktop, and Gaming each replace the selection with the editions visible in that section. Clear All deselects every edition. For Bazzite, use the image picker to confirm compatibility with your hardware.
 
 ---
 
@@ -860,7 +860,10 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.16 (Current) - 2026-12-21
+## v2.1.17 (Current) - 2026-12-21
+- Align Linux ISO selection presets with the three visible edition groups and add Clear All.
+
+## v2.1.16 - 2026-12-21
 - Add Radeon Software Slimmer 1.13.0 to Recommended Tools under GPU & Drivers.
 
 ## v2.1.15 - 2026-12-21
@@ -1022,7 +1025,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.16 • December 2026
+Version 2.1.17 • December 2026
 
 ---
 
