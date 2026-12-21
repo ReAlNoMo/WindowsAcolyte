@@ -5,7 +5,7 @@
 Register-PowerToolsModule `
     -Id          "linux-iso-downloader" `
     -Name        "Linux ISO Downloader" `
-    -Description "Download Ubuntu, Debian, Fedora, Arch, CachyOS, and Pop!_OS ISOs. Verify checksums separately." `
+    -Description "Download Ubuntu, Debian, Fedora, Arch, CachyOS, Pop!_OS, and Bazzite ISOs. Verify checksums separately." `
     -Category    "Downloads" `
     -Show        {
 
@@ -73,6 +73,7 @@ Register-PowerToolsModule `
                 <CheckBox x:Name="CbFedora" Content="Fedora" IsThreeState="True" IsChecked="True" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbArch" Content="Arch Linux" IsThreeState="True" IsChecked="True" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbCachyOS" Content="CachyOS" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
+                <CheckBox x:Name="CbBazzite" Content="Bazzite" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
                 <CheckBox x:Name="CbPopOS" Content="Pop!_OS" IsThreeState="True" IsChecked="False" FontSize="12" FontWeight="SemiBold" Margin="0,2"/>
             </WrapPanel>
         </Border>
@@ -91,6 +92,24 @@ Register-PowerToolsModule `
                     <CheckBox x:Name="CbCachyOSDesktop" Content="CachyOS (Desktop)" IsChecked="False" Margin="0,4" FontSize="12"/>
                     <CheckBox x:Name="CbPopOSNvidia" Content="Pop!_OS NVIDIA (Desktop)" IsChecked="False" Margin="0,4" FontSize="12"/>
                     <CheckBox x:Name="CbPopOSIntel" Content="Pop!_OS Intel/AMD (Desktop)" IsChecked="False" Margin="0,4" FontSize="12"/>
+                </WrapPanel>
+                <WrapPanel ItemWidth="225">
+                    <CheckBox x:Name="CbBazziteDesktop" Content="Bazzite Desktop (AMD/Intel)" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbBazziteDesktopNvidia" Content="Bazzite Desktop (NVIDIA GTX 16/RTX)" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbBazziteDesktopLegacy" Content="Bazzite Desktop (NVIDIA Legacy)" Margin="0,4" FontSize="12"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Background="{DynamicResource DynTileBg}"
+                BorderBrush="{DynamicResource DynTileBorder}"
+                BorderThickness="1.5" CornerRadius="8" Padding="12,10" Margin="0,0,0,8">
+            <StackPanel>
+                <TextBlock Text="LINUX GAMING DISTROS" Foreground="{DynamicResource DynAccent}"
+                           FontSize="10" FontWeight="Bold" Margin="0,0,0,6"/>
+                <WrapPanel ItemWidth="225">
+                    <CheckBox x:Name="CbBazziteDeck" Content="Bazzite Steam Mode (AMD/Intel Arc)" Margin="0,4" FontSize="12"/>
+                    <CheckBox x:Name="CbBazziteDeckNvidia" Content="Bazzite Steam Mode (NVIDIA Beta)" Margin="0,4" FontSize="12"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -288,6 +307,14 @@ Register-PowerToolsModule `
     $Global:ISO_cbPopOS     = $view.FindName("CbPopOS")
     $Global:ISO_cbPopOSNvidia = $view.FindName("CbPopOSNvidia")
     $Global:ISO_cbPopOSIntel  = $view.FindName("CbPopOSIntel")
+    $Global:ISO_cbBazzite = $view.FindName("CbBazzite")
+    $Global:ISO_bazziteVariants = @(
+        @{ Control = $view.FindName("CbBazziteDesktop"); Image = "bazzite"; Gaming = $false }
+        @{ Control = $view.FindName("CbBazziteDesktopNvidia"); Image = "bazzite-nvidia-open"; Gaming = $false }
+        @{ Control = $view.FindName("CbBazziteDesktopLegacy"); Image = "bazzite-nvidia"; Gaming = $false }
+        @{ Control = $view.FindName("CbBazziteDeck"); Image = "bazzite-deck"; Gaming = $true }
+        @{ Control = $view.FindName("CbBazziteDeckNvidia"); Image = "bazzite-deck-nvidia"; Gaming = $true }
+    )
     $Global:ISO_selectAllDistBtn = $view.FindName("SelectAllDistBtn")
     $Global:ISO_onlyServerDistBtn = $view.FindName("OnlyServerDistBtn")
     $Global:ISO_onlyDesktopDistBtn = $view.FindName("OnlyDesktopDistBtn")
@@ -328,6 +355,10 @@ Register-PowerToolsModule `
         $Global:ISO_cbPopOS, $Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel
     )) {
         if ($cb) { $cb.Foreground = $Global:PTS_Brush["TextMid"] }
+    }
+    $Global:ISO_cbBazzite.Foreground = $Global:PTS_Brush["TextMid"]
+    foreach ($variant in $Global:ISO_bazziteVariants) {
+        $variant.Control.Foreground = $Global:PTS_Brush["TextMid"]
     }
     $Global:ISO_logBox.Foreground   = $Global:PTS_Brush["TextMuted"]
     $Global:ISO_logBorder.Background   = $Global:PTS_Brush["LogBg"]
@@ -466,6 +497,7 @@ Register-PowerToolsModule `
         ISO-UpdateParentSelection -Parent $Global:ISO_cbArch    -Children @($Global:ISO_cbArchInstaller)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop)
         ISO-UpdateParentSelection -Parent $Global:ISO_cbPopOS   -Children @($Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel)
+        ISO-UpdateParentSelection -Parent $Global:ISO_cbBazzite -Children @($Global:ISO_bazziteVariants.Control)
     }
 
     function Global:ISO-SetVariantPreset {
@@ -484,6 +516,9 @@ Register-PowerToolsModule `
             $Global:ISO_optionSync = $true
             foreach ($child in $children) {
                 if ($child) { $child.IsChecked = $false }
+            }
+            foreach ($variant in $Global:ISO_bazziteVariants) {
+                $variant.Control.IsChecked = $Mode -eq "All" -or ($Mode -eq "Desktop" -and -not $variant.Gaming)
             }
 
             switch ($Mode) {
@@ -520,6 +555,8 @@ Register-PowerToolsModule `
     ISO-WireDistroSelection -Parent $Global:ISO_cbArch    -Children @($Global:ISO_cbArchInstaller)
     ISO-WireDistroSelection -Parent $Global:ISO_cbCachyOS -Children @($Global:ISO_cbCachyOSDesktop)
     ISO-WireDistroSelection -Parent $Global:ISO_cbPopOS   -Children @($Global:ISO_cbPopOSNvidia, $Global:ISO_cbPopOSIntel)
+
+    ISO-WireDistroSelection -Parent $Global:ISO_cbBazzite -Children @($Global:ISO_bazziteVariants.Control)
 
     $Global:ISO_selectAllDistBtn.Add_Click({ ISO-SetVariantPreset -Mode "All" })
     $Global:ISO_onlyServerDistBtn.Add_Click({ ISO-SetVariantPreset -Mode "Server" })
@@ -1180,6 +1217,18 @@ Register-PowerToolsModule `
             }
         }
 
+        foreach ($variant in $Global:ISO_bazziteVariants) {
+            if (ISO-IsChecked $variant.Control) {
+                $fileName = "$($variant.Image)-stable-live-amd64.iso"
+                $jobs += @{
+                    IsoName  = $variant.Control.Content
+                    FileName = $fileName
+                    OutFile  = Join-Path $Dest $fileName
+                    UrlList  = @("https://download.bazzite.gg/$fileName")
+                }
+            }
+        }
+
         return $jobs
     }
 
@@ -1511,6 +1560,9 @@ Register-PowerToolsModule `
             if (ISO-IsChecked $Global:ISO_cbCachyOSDesktop)   { $selectedNames += "CachyOS Desktop" }
             if (ISO-IsChecked $Global:ISO_cbPopOSNvidia)      { $selectedNames += "Pop!_OS NVIDIA" }
             if (ISO-IsChecked $Global:ISO_cbPopOSIntel)       { $selectedNames += "Pop!_OS Intel/AMD" }
+            foreach ($variant in $Global:ISO_bazziteVariants) {
+                if (ISO-IsChecked $variant.Control) { $selectedNames += $variant.Control.Content }
+            }
             ISO-AddLog "Selected distributions: $($selectedNames -join ', ')" "INFO"
             ISO-AddLog "Resolving latest ISO URLs..." "INFO"
             ISO-PumpUi

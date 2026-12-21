@@ -1,6 +1,6 @@
 # WindowsAcolyte - Project Overview
 
-Current version: `v2.1.13` (2026-12-21).
+Current version: `v2.1.14` (2026-12-21).
 
 This overview accompanies the [main README](https://github.com/ReAlNoMo/WindowsAcolyte/blob/main/README.md). Paths below are relative to the Git repository root. The local workspace also keeps a matching copy of this overview one directory above the checkout.
 
@@ -17,7 +17,7 @@ WindowsAcolyte is a Windows PowerShell 7 + WPF desktop toolkit for administratio
 | Hardware Inventory | Diagnostics | CIM/WMI inventory and desktop HTML report |
 | Sandboxie Browser Launcher | Security | Detect browsers and Sandboxie, start supported browsers sandboxed |
 | Windows 11 Gaming Optimizer | Gaming Performance | One grouped list of 37 compact rows with always-visible actions, search navigation, FACEIT/VALORANT deselection, profiles and pre-Apply review |
-| Linux ISO Downloader | Downloader | Distro variants, desktop/server presets, per-ISO progress, parallel downloads and fallback |
+| Linux ISO Downloader | Downloader | Desktop, server and gaming groups (including Bazzite KDE and Steam Gaming Mode), presets, per-ISO progress, parallel downloads and fallback |
 | AV Scanner Downloader | Downloader | Portable scanner downloads, source checks and progress |
 | WindowsAcolyte Desktop Shortcut Creator | Windows Tools | Create Install or Online shortcuts using either the GitHub or Website starter |
 | Rescue ISO Downloader | Downloader | Recovery, partitioning, cloning, malware, memory-test, wiping and boot-repair images |

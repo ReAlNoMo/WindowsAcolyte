@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.13`
+**Current version:** `v2.1.14`
 
 ### Shared processing indicator
 
@@ -592,8 +592,9 @@ Sources reviewed on 2026-10-26: [MSI](https://www.msi.com/Landing/afterburner/af
 | Arch Linux | Installer ISO | ✅ | archlinux.org |
 | CachyOS | Desktop | ❌ Opt-in | cachyos.org |
 | Pop!_OS | Desktop NVIDIA, Desktop Intel/AMD | ❌ Opt-in | pop-os.org |
+| Bazzite | KDE Desktop (AMD/Intel, NVIDIA GTX 16/RTX, NVIDIA Legacy); Steam Gaming Mode (AMD/Intel Arc, NVIDIA Beta) | ❌ Opt-in | [Bazzite image picker](https://bazzite.gg/) |
 
-> Clicking a main distro selects or clears all of its variants. Selecting only a sub-option downloads only that specific ISO. Presets can quickly select all variants, server-oriented ISOs only, or desktop-oriented ISOs only.
+> Clicking a main distro selects or clears all of its variants. Selecting only a sub-option downloads only that specific ISO. All includes gaming images; Only Desktop and Only Server exclude them. For Bazzite, use the image picker to confirm compatibility with your hardware.
 
 ---
 
@@ -858,7 +859,10 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.13 (Current) - 2026-12-21
+## v2.1.14 (Current) - 2026-12-21
+- Add official Bazzite KDE images and a separate Linux Gaming Distros section for Steam Gaming Mode.
+
+## v2.1.13 - 2026-12-21
 - Group CEIP under Privacy and BITS under Network. Mark experimental settings with a full orange suffix and highlight hovered rows in both themes.
 - Apply matching vertical and horizontal scrollbars across app-owned WPF views and dialogs.
 
@@ -1011,7 +1015,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.13 • December 2026
+Version 2.1.14 • December 2026
 
 ---
 
