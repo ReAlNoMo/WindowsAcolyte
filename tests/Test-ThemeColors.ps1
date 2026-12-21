@@ -24,7 +24,7 @@ function Luminance($hex) {
     return 0.2126*$channels[0] + 0.7152*$channels[1] + 0.0722*$channels[2]
 }
 foreach ($palette in @($Global:PTS_Theme, $Global:PTS_ThemeDark)) {
-    foreach ($pair in @(@('PrimaryText','Primary'), @('PrimaryText','PrimaryHover'), @('TextDark','Surface'), @('TextMid','Surface'), @('TextMuted','LogBg'), @('SectionLabel','Surface'), @('Success','Surface'), @('Danger','Surface'), @('Warning','Surface'), @('TextDark','AccentSoft'), @('AccentText','SidebarBadgeBgActive'))) {
+    foreach ($pair in @(@('PrimaryText','Primary'), @('PrimaryText','PrimaryHover'), @('TextDark','Surface'), @('TextMid','Surface'), @('TextMuted','LogBg'), @('SectionLabel','Surface'), @('Success','Surface'), @('Danger','Surface'), @('Warning','Surface'), @('ExperimentalText','Surface'), @('ExperimentalText','TweakRowHover'), @('TextDark','AccentSoft'), @('AccentText','SidebarBadgeBgActive'))) {
         $a = Luminance $palette[$pair[0]]; $b = Luminance $palette[$pair[1]]
         $ratio = ([math]::Max($a,$b)+0.05)/([math]::Min($a,$b)+0.05)
         if ($ratio -lt 4.5) { throw "Insufficient contrast: $($pair -join '/') = $ratio" }
@@ -45,15 +45,54 @@ $panel = [Windows.Controls.StackPanel]::new()
 $label = [Windows.Controls.TextBlock]::new(); $label.Foreground = $Global:PTS_Brush.TextDark
 $check = [Windows.Controls.CheckBox]::new(); $check.IsChecked = $true
 $panel.Children.Add($label) | Out-Null; $panel.Children.Add($check) | Out-Null
+$scroll=[Windows.Controls.ScrollViewer]::new()
+$scroll.Width=200; $scroll.Height=130
+$scroll.VerticalScrollBarVisibility='Visible'; $scroll.HorizontalScrollBarVisibility='Visible'
+$scroll.Content=[Windows.Controls.Border]::new()
+$scroll.Content.Width=600; $scroll.Content.Height=600
 $Global:PTS_UI.ContentHost.Content = $panel
+$probe=[Windows.Window]::new()
+$probe.ShowActivated=$false; $probe.ShowInTaskbar=$false
+$probe.Left=-20000; $probe.Top=-20000
+$probe.SizeToContent='WidthAndHeight'
+$probe.Resources.MergedDictionaries.Add($Global:PTS_Window.Resources)
+$probe.Content=$scroll
+$probe.Show()
+$probe.UpdateLayout()
 $brush = $label.Foreground
-foreach ($dark in @($true, $false)) {
-    Apply-PTSTheme $dark
-    $palette = if ($dark) { $Global:PTS_ThemeDark } else { $Global:PTS_Theme }
-    if (-not [object]::ReferenceEquals($brush, $Global:PTS_Brush.TextDark) -or $label.Foreground.Color -ne [Windows.Media.ColorConverter]::ConvertFromString($palette.TextDark)) { throw "Existing view did not update: dark=$dark" }
-    if (-not [object]::ReferenceEquals($panel, $Global:PTS_UI.ContentHost.Content) -or -not $check.IsChecked) { throw "Theme change reset open view: dark=$dark" }
-    if ($Global:PTS_Window.Resources.DynPrimaryText.Color -ne [Windows.Media.ColorConverter]::ConvertFromString($palette.PrimaryText)) { throw "Primary text resource incorrect: dark=$dark" }
-}
+try {
+    foreach ($dark in @($true, $false)) {
+        Apply-PTSTheme $dark
+        $palette = if ($dark) { $Global:PTS_ThemeDark } else { $Global:PTS_Theme }
+        if (-not [object]::ReferenceEquals($brush, $Global:PTS_Brush.TextDark) -or $label.Foreground.Color -ne [Windows.Media.ColorConverter]::ConvertFromString($palette.TextDark)) { throw "Existing view did not update: dark=$dark" }
+        if (-not [object]::ReferenceEquals($panel, $Global:PTS_UI.ContentHost.Content) -or -not $check.IsChecked) { throw "Theme change reset open view: dark=$dark" }
+        if ($Global:PTS_Window.Resources.DynPrimaryText.Color -ne [Windows.Media.ColorConverter]::ConvertFromString($palette.PrimaryText)) { throw "Primary text resource incorrect: dark=$dark" }
+        foreach($axis in @('Vertical','Horizontal')){
+            $bar=$scroll.Template.FindName("PART_$($axis)ScrollBar",$scroll)
+            if(-not $bar){throw "Missing $axis scrollbar in the viewer"}
+            [void]$bar.ApplyTemplate()
+            $track=$bar.Template.FindName('PART_Track',$bar)
+            if(-not $track -or $bar.Orientation -ne $axis -or $track.IsDirectionReversed -ne ($axis -eq 'Vertical')){
+                throw "Incorrect $axis themed scroll template"
+            }
+            foreach($pair in @(@($bar.Background,'ScrollTrack'),@($track.Thumb.Background,'ScrollThumb'))){
+                if($pair[0].Color -ne [Windows.Media.ColorConverter]::ConvertFromString($palette[$pair[1]])){
+                    throw "Incorrect $axis scroll color $($pair[1]): dark=$dark"
+                }
+            }
+            $offsetName="$($axis)Offset"
+            $scroll.ScrollToTop(); $scroll.ScrollToLeftEnd(); $scroll.UpdateLayout()
+            $forward=$bar.Template.FindName('StepForward',$bar)
+            $forward.Command.Execute($null,$forward); $scroll.Dispatcher.Invoke([action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $scroll.UpdateLayout()
+            if($scroll.$offsetName -le 0){throw "$axis arrow did not scroll"}
+            $lineOffset=$scroll.$offsetName
+            $page=$track.IncreaseRepeatButton
+            $page.Command.Execute($null,$page); $scroll.Dispatcher.Invoke([action]{},[Windows.Threading.DispatcherPriority]::ApplicationIdle); $scroll.UpdateLayout()
+            if($scroll.$offsetName -le $lineOffset){throw "$axis track click did not page"}
+        }
+    }
+} finally { $probe.Close() }
+'PASS: Both scroll axes use the live theme and route line and page commands'
 'PASS: Existing WPF view and selection survive both theme changes and shared colors update'
 
 # Exercise the actual startup assignments and one-shot activation handler.

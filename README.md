@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.12`
+**Current version:** `v2.1.13`
 
 ### Shared processing indicator
 
@@ -323,13 +323,13 @@ Desktop\Hardware_Report_YYYY-MM-DD_HH-MM.html
 <img src="https://raw.githubusercontent.com/ReAlNoMo/WindowsAcolyte/main/screenshots/05-gaming-optimizer.png" alt="05-gaming-optimizer" width="720">
 
 
-> 🚀 **37 selectable options** include six optional input/USB settings and two opt-in CS2 experiments. Separate controls offer desktop pointer speed, local Windows Update status and a guided display experiment.
+> 🚀 **37 selectable options** include six optional input/USB settings and two additional opt-in experiments. Separate controls offer desktop pointer speed, local Windows Update status and a guided display experiment.
 
 ---
 
 ### Grouped list and anti-cheat compatibility
 
-All 37 tweaks appear in one scrolling list under nine headings. Each row shows target status, pending selection, tweak name, risk and compact indicators for restart, opt-in and anti-cheat conflicts. Details and Reset remain present on every row; Reset is disabled when it cannot be used.
+All 37 tweaks appear in one scrolling list under eight headings. Each row shows target status, pending selection, tweak name, risk and compact indicators for restart, opt-in and anti-cheat conflicts. Details and Reset remain present on every row; Reset is disabled when it cannot be used. Hover over any part of a row to highlight it across the full width in either theme. On narrow views the restart and opt-in notes are accessible from the risk label tooltip and Details.
 
 **Find next** jumps to a name or technical match and can use the chosen status to narrow the matches. All rows remain in the list. **Details** opens a separate dialog with explanations, configuration status, effects and reset conditions.
 
@@ -341,7 +341,7 @@ All 37 tweaks appear in one scrolling list under nine headings. Each row shows t
 | UNAVAILABLE | The current setup does not support this control. |
 | CHECK ERROR | Current state is unknown because readback failed; it is not labeled MISSING and selection is disabled. |
 
-Risk is not a benefit rating. Checkboxes select pending changes, rather than acting as an on/off-state indicator. Optional input/USB controls and CS2 experiments require opt-in. The fixed action bar opens **Review changes**, listing every selected target, expected effect, risk, restart requirement, shared/reset consequences and backup choices before **Apply reviewed changes**. Existing high-risk/accessibility confirmations and backup-failure gates still apply.
+Risk is not a benefit rating. Checkboxes select pending changes, rather than acting as an on/off-state indicator. Optional input/USB controls and the CEIP and BITS experiments require opt-in. The fixed action bar opens **Review changes**, listing every selected target, expected effect, risk, restart requirement, shared/reset consequences and backup choices before **Apply reviewed changes**. Existing high-risk/accessibility confirmations and backup-failure gates still apply.
 
 The fixed toolbar groups backup preferences, selection, anti-cheat, profiles and maintenance. **Select all** selects every eligible standard tweak. **Select low risk**, **Select medium risk** and **Select high risk** each replace the pending selection with the eligible standard tweaks of that risk. **Clear selection** is beside **Review changes**. Optional items are excluded from all four bulk actions. Profile Load and Save are separate buttons. The activity log shows up to three lines at a time. Pointer speed and local Windows Update tools are available below the tweak list.
 
@@ -406,9 +406,9 @@ The project does not supply benchmark evidence for universal FPS, latency or pin
 | 37 | CEIP tasks OFF (experimental) | `Consolidator` and `UsbCeip` when present |
 | 38 | BITS background bandwidth (experimental) | Five policy values for 2,048 kbit/s between 18:00 and 23:00 local time, using available idle bandwidth outside this window |
 
-### CS2 experiments
+### Experimental background and display settings
 
-Select either experiment on its own and compare repeatable runs before retaining it. Both selectable rows display `EXP` and `MEDIUM RISK`. They are excluded from bulk selection. A saved profile can restore an explicitly saved selection and still requires review before Apply. Both save the original configuration in the protected `%ProgramData%\WindowsAcolyte\GamingOptimizer` directory before changing it. Reset restores those saved values, including the absence of a BITS policy value. If Reset fails, the baseline remains available.
+Select either experiment on its own and compare repeatable runs before retaining it. CEIP appears under **Privacy**, and BITS appears under **Network**. Both show **MEDIUM RISK**. The orange **(experimental)** suffix also identifies the NVMe and USBHUB3 overrides. CEIP and BITS are excluded from bulk selection. A saved profile can restore an explicitly saved selection and still requires review before Apply. Both save the original configuration in the protected `%ProgramData%\WindowsAcolyte\GamingOptimizer` directory before changing it. Reset restores those saved values, including the absence of a BITS policy value. If Reset fails, the baseline remains available.
 
 - **CEIP tasks OFF** disables `Consolidator` and, if present, `UsbCeip` in Task Scheduler under `Microsoft\Windows\Customer Experience Improvement Program`. A missing `Consolidator` prevents Apply. Reset needs the backed-up tasks to be present again if one is removed.
 - **BITS background bandwidth** sets a recurring local-time window of 18:00–23:00, with a 2,048 kbit/s cap during the window and available idle bandwidth outside it. This targets BITS background transfers. It may prolong downloads and does not limit all Windows Update or network traffic. Domain or MDM policy can override local values. See [Microsoft BITS group policies](https://learn.microsoft.com/en-us/windows/win32/bits/group-policies) and [BITS Policy CSP](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-bits).
@@ -858,7 +858,11 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.12 (Current) - 2026-12-21
+## v2.1.13 (Current) - 2026-12-21
+- Group CEIP under Privacy and BITS under Network. Mark experimental settings with a full orange suffix and highlight hovered rows in both themes.
+- Apply matching vertical and horizontal scrollbars across app-owned WPF views and dialogs.
+
+## v2.1.12 - 2026-12-21
 - Add Select all and separate low, medium and high risk bulk selections. Keep the complete color-coded risk labels readable beside Details and Reset.
 - Add experimental CEIP task and BITS bandwidth options with original-state Reset and a guided fixed-refresh experiment in Windows Display settings.
 - Mark the existing MMCSS responsiveness option as requiring a restart.
@@ -1007,7 +1011,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.12 • December 2026
+Version 2.1.13 • December 2026
 
 ---
 

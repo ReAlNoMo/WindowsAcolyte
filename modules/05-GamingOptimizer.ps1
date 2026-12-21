@@ -52,7 +52,9 @@ Register-PowerToolsModule `
                     <TextBlock Text="Maintenance" Width="78" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DynTextDark}"/>
                     <Button x:Name="RecheckBtn" Content="Recheck status" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
                     <Button x:Name="RevertBtn" Content="Reset managed settings" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
-                    <Button x:Name="DisplayExperimentBtn" Content="Fixed refresh (experimental)" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3"/>
+                    <Button x:Name="DisplayExperimentBtn" Style="{DynamicResource SecondaryButton}" Padding="7,3" Margin="0,0,5,3">
+                        <TextBlock><Run Text="Fixed refresh "/><Run Text="(experimental)" Foreground="{DynamicResource DynGamingExperimentalText}"/></TextBlock>
+                    </Button>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -142,6 +144,10 @@ Register-PowerToolsModule `
         $script:GO_selSafe.Add_Click({ GO-SelectTweaks Safe })
         $script:GO_selNone.Add_Click({ GO-SelectTweaks None })
         $view.FindName('DisplayExperimentBtn').Add_Click({GO-OpenDisplayExperiment})
+        $script:GO_listScroller.Add_SizeChanged({
+            param($sender,$eventArgs)
+            if($eventArgs.WidthChanged){ GO-ResizeRowHints $eventArgs.NewSize.Width }
+        })
         return $view
     }
 
@@ -155,7 +161,7 @@ Use the same page to restore your original settings after testing.
 
 Open Display settings?
 '@
-        $answer=[System.Windows.MessageBox]::Show((Get-PowerToolsWindow),$message,'Experimental fixed refresh','YesNo','Question')
+        $answer=[System.Windows.MessageBox]::Show((Get-PowerToolsWindow),$message,'Fixed refresh (experimental)','YesNo','Question')
         if($answer -ne 'Yes'){return}
         try { Start-Process 'ms-settings:display' -ErrorAction Stop }
         catch { GO-AddLog "Could not open Display settings: $_" 'FAIL' }
@@ -1169,8 +1175,8 @@ namespace WindowsAcolyteInputV1 {
            Check={ GO-TestDWord 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisable8dot3NameCreation' 1 };
            Apply={ GO-InvokeNative 'fsutil.exe' @('behavior','set','disable8dot3','1') | Out-Null };
            Revert={ GO-InvokeNative 'fsutil.exe' @('behavior','set','disable8dot3','2') | Out-Null } }
-        @{ Id=24; Group="Filesystem / Storage"; Risk=1; NeedsReboot=$true;
-           Label="Experimental NVMe Feature Override (26100+)";
+        @{ Id=24; Group="Filesystem / Storage"; Risk=1; NeedsReboot=$true; Experimental=$true;
+           Label="NVMe Feature Override (26100+) (experimental)";
            SimpleShort='Writes an experimental storage setting; a working driver change is not confirmed.';
            SimpleLong='This is an advanced experiment for certain newer Windows builds. It writes a setting related to storage features, but the app cannot confirm that the intended driver feature actually starts. APPLIED must not be read as a proven faster SSD.';
            Impact='Experimental storage configuration; effect unverified';
@@ -1245,8 +1251,8 @@ namespace WindowsAcolyteInputV1 {
                    GO-SetDW "HKCU:\Software\Microsoft\Lighting" "ControlledByForegroundApp" 0 };
            Revert={ GO-SetDW "HKCU:\Software\Microsoft\Lighting" "AmbientLightingEnabled" 1
                     GO-SetDW "HKCU:\Software\Microsoft\Lighting" "ControlledByForegroundApp" 1 } }
-        @{ Id=30; Group="Input & USB Stability"; Risk=1; NeedsReboot=$true; Optional=$true;
-           Label="USBHUB3 Selective-Suspend Override (Experimental / Optional)";
+        @{ Id=30; Group="Input & USB Stability"; Risk=1; NeedsReboot=$true; Optional=$true; Experimental=$true;
+           Label="USBHUB3 Selective-Suspend Override (experimental)";
            SimpleShort='Tests an advanced USB sleep-related driver setting.';
            SimpleLong='Try this only when investigating a specific USB sleep/wake problem. The app can confirm that it saved the setting, but not that your USB driver uses it. It is optional and does not guarantee a cure for disconnects or faster mouse input.';
            Impact='Experimental USB troubleshooting';
@@ -1311,7 +1317,7 @@ namespace WindowsAcolyteInputV1 {
            FPSGain='Desktop pointer feel; no Raw Input/FPS claim';
            Check={ (GO-ReadInputState 35).Values[2] -eq 0 };
            Apply={ GO-ApplyInputOption 35 }; Revert={ GO-ResetInputOption 35 } }
-        @{ Id=37; Group="CS2 Experiments"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
+        @{ Id=37; Group="Privacy / Telemetry"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
            Label='Disable CEIP tasks (experimental)';
            SimpleShort='Disables Consolidator and, where present, UsbCeip.';
            SimpleLong='Only these two scheduled tasks are changed. Their original enabled states are restored by Reset.';
@@ -1321,7 +1327,7 @@ namespace WindowsAcolyteInputV1 {
            Available={ (GO-GetExperimentState 37).Contains('Consolidator') }; UnavailableReason='Consolidator was not found.';
            Check={ $state=GO-GetExperimentState 37; $state.Contains('Consolidator') -and $true -notin $state.Values };
            Apply={ GO-ApplyCs2Experiment 37 }; Revert={ GO-ResetCs2Experiment 37 } }
-        @{ Id=38; Group="CS2 Experiments"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
+        @{ Id=38; Group="Network"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
            Label='Limit BITS background bandwidth (experimental)';
            SimpleShort='Requests a 2,048 kbit/s BITS background limit from 18:00 to 23:00 local time.';
            SimpleLong='Outside the window BITS can use available unused bandwidth. The policy does not limit all downloads.';
@@ -1455,6 +1461,7 @@ namespace WindowsAcolyteInputV1 {
         param($Tweak)
         $presentation=GO-GetPresentationState $Tweak $script:GO_states
         $dw=[System.Windows.Window]::new()
+        $dw.Resources.MergedDictionaries.Add((Get-PowerToolsWindow).Resources)
         $dw.Title='Tweak details - ' + $Tweak.Label
         $dw.Width=720; $dw.Height=720; $dw.MinWidth=500; $dw.MinHeight=420
         $dw.FontFamily='Segoe UI'; $dw.WindowStartupLocation='CenterOwner'
@@ -1515,6 +1522,7 @@ namespace WindowsAcolyteInputV1 {
     function Global:GO-CreateReviewWindow {
         param([array]$Selected)
         $dialog=[System.Windows.Window]::new();$dialog.Title='Review pending changes'
+        $dialog.Resources.MergedDictionaries.Add((Get-PowerToolsWindow).Resources)
         $dialog.Width=690;$dialog.Height=650;$dialog.MinWidth=420;$dialog.MinHeight=350
         $dialog.WindowStartupLocation='CenterOwner';$dialog.FontFamily='Segoe UI'
         $dialog.Background=Get-PowerToolsBrush 'Background'
@@ -1668,12 +1676,12 @@ namespace WindowsAcolyteInputV1 {
             12='GPU scheduling → On';13='Windows Game Mode → On';14='Fullscreen → Legacy flags';15='Games task scheduling → High'
             16='Nagle algorithm → Off';17='TCP → Advanced preset';18='Transparency → Off';19='Window animations → Off'
             20='Menu delay → 0';21='Taskbar animations → Off';22='NTFS last-access updates → Off';23='NTFS 8.3 names → Off'
-            24='NVMe feature override → Experimental';25='Paging executive → Disabled';26='Telemetry → Restricted'
+            24='NVMe override';25='Paging executive → Disabled';26='Telemetry → Restricted'
             27='Search history → Off';28='Share across devices → Off';29='Dynamic lighting → Off'
-            30='USB suspend override → Experimental';31='USB root-hub power-off → Prevent'
+            30='USBHUB3 suspend';31='USB root-hub power-off → Prevent'
             32='Filter Keys & shortcut → Off';33='Sticky Keys & shortcut → Off';34='USB selective suspend → Off (AC/DC)'
             35='Pointer acceleration → Off'
-            37='CEIP tasks → Off';38='BITS → 2,048 kbit/s, 18:00–23:00'
+            37='CEIP tasks → Off';38='BITS rate limit'
         }
         if($titles.ContainsKey([int]$Tweak.Id)){return $titles[[int]$Tweak.Id]}
         return $Tweak.Label
@@ -1716,12 +1724,27 @@ namespace WindowsAcolyteInputV1 {
         }
     }
 
+    function Global:GO-ResizeRowHints {
+        param([double]$Width)
+        # Keep names and the action buttons readable in narrow windows.
+        $hintWidth=[System.Windows.GridLength]::new($(if($Width -lt 660){0}else{84}))
+        foreach($row in $script:GO_cardViews.Values){$row.Child.ColumnDefinitions[4].Width=$hintWidth}
+    }
+
     function Global:GO-RenderList {
         param($States)
         $pending=@($script:GO_checkboxes.Keys | Where-Object {$script:GO_checkboxes[$_].IsEnabled -and $script:GO_checkboxes[$_].IsChecked})
         $script:GO_states=if($States){$States}else{GO-GetStateSnapshot}
         $script:GO_tweakList.Items.Clear();$script:GO_checkboxes.Clear();$script:GO_cardViews=@{}
         $lastCategory=$null
+        $rowStyle=[System.Windows.Style]::new([System.Windows.Controls.Border])
+        $background=[System.Windows.Controls.Border]::BackgroundProperty
+        $rowStyle.Setters.Add([System.Windows.Setter]::new($background,[System.Windows.Media.Brushes]::Transparent))
+        $hover=[System.Windows.Trigger]::new()
+        $hover.Property=[System.Windows.UIElement]::IsMouseOverProperty
+        $hover.Value=$true
+        $hover.Setters.Add([System.Windows.Setter]::new($background,[System.Windows.DynamicResourceExtension]::new('DynGamingRowHover')))
+        $rowStyle.Triggers.Add($hover)
         foreach($t in ($script:GO_tweaks | Sort-Object {GO-GetCategory $_},{$_.Id})){
             $category=GO-GetCategory $t
             if($lastCategory -ne $category){
@@ -1734,7 +1757,7 @@ namespace WindowsAcolyteInputV1 {
             }
             $state=$script:GO_states[$t.Id];$presentation=GO-GetPresentationState $t $script:GO_states
             $card=[System.Windows.Controls.Border]::new();$card.Padding='7,2';$card.BorderThickness='0,0,0,1'
-            $card.BorderBrush=Get-PowerToolsBrush 'Divider';$card.Tag=$t.Id
+            $card.Style=$rowStyle;$card.BorderBrush=Get-PowerToolsBrush 'Divider';$card.Tag=$t.Id
             $header=[System.Windows.Controls.Grid]::new()
             foreach($width in @('106','24','*','88','84','Auto')){$col=[System.Windows.Controls.ColumnDefinition]::new();$col.Width=$width;[void]$header.ColumnDefinitions.Add($col)}
             $badge=[System.Windows.Controls.Border]::new();$badge.Padding='3';$badge.VerticalAlignment='Center'
@@ -1751,15 +1774,27 @@ namespace WindowsAcolyteInputV1 {
             $cb.Add_Checked({GO-HandleMutex $id $true;GO-UpdateApplyState}.GetNewClosure())
             $cb.Add_Unchecked({GO-UpdateApplyState})
             [System.Windows.Controls.Grid]::SetColumn($cb,1);[void]$header.Children.Add($cb)
-            $rowTitle=GO-GetRowTitle $t
-            if($t.Experimental){$rowTitle="EXP · $rowTitle"}
-            $title=GO-NewText $rowTitle 12 'TextDark' -Bold
-            [System.Windows.Controls.Grid]::SetColumn($title,2);[void]$header.Children.Add($title)
+            $title=GO-NewText (GO-GetRowTitle $t) 12 'TextDark' -Bold
             $title.TextWrapping='NoWrap'
             $title.TextTrimming='CharacterEllipsis'
             $title.VerticalAlignment='Center'
-            $title.Margin='0,0,6,0'
-            $title.ToolTip=$t.Label
+            $name=$title
+            if($t.Experimental){
+                # Reserve the suffix width even when the name needs an ellipsis.
+                $name=[System.Windows.Controls.DockPanel]::new()
+                $name.HorizontalAlignment='Left'
+                $suffix=GO-NewText '(experimental)' 11 'ExperimentalText' -Bold
+                $suffix.SetResourceReference([System.Windows.Controls.TextBlock]::ForegroundProperty,'DynGamingExperimentalText')
+                $suffix.VerticalAlignment='Center'
+                $suffix.Margin='4,0,0,0'
+                [System.Windows.Controls.DockPanel]::SetDock($suffix,'Right')
+                [void]$name.Children.Add($suffix)
+                [void]$name.Children.Add($title)
+                [System.Windows.Automation.AutomationProperties]::SetName($name,$t.Label)
+            }
+            $name.Margin='0,0,6,0'
+            $name.ToolTip=$t.Label
+            [System.Windows.Controls.Grid]::SetColumn($name,2);[void]$header.Children.Add($name)
             $risk=GO-NewText (GO-GetRiskLabel $t.Risk) 11 'TextMid' -Bold
             $risk.Foreground=GO-GetRiskColor $t.Risk
             $risk.VerticalAlignment='Center'
@@ -1767,13 +1802,14 @@ namespace WindowsAcolyteInputV1 {
             [void]$header.Children.Add($risk)
             $flags=@()
             if($t.NeedsReboot){$flags+='Restart'}
-            if($t.Optional -and -not $t.Experimental){$flags+='Opt-in'}
+            if($t.Optional){$flags+='Opt-in'}
             if($t.Id -in @(1,2)){$flags+='AC'}
             $hint=GO-NewText ($flags -join ' · ') 10 'TextMid'
             $hint.TextWrapping='NoWrap'
             $hint.TextTrimming='CharacterEllipsis'
             $hint.VerticalAlignment='Center'
             $hint.ToolTip=($flags -join ' / ')
+            if($flags.Count){$risk.ToolTip="$($risk.Text) · $($hint.ToolTip)"}
             [System.Windows.Controls.Grid]::SetColumn($hint,4)
             [void]$header.Children.Add($hint)
             $actions=[System.Windows.Controls.StackPanel]::new()
@@ -1806,6 +1842,7 @@ namespace WindowsAcolyteInputV1 {
             $card.Child=$header
             [void]$script:GO_tweakList.Items.Add($card);$script:GO_cardViews[$t.Id]=$card;$script:GO_checkboxes[$t.Id]=$cb
         }
+        if($script:GO_listScroller){ GO-ResizeRowHints $script:GO_listScroller.ActualWidth }
         if($script:GO_extraList -and $script:GO_tweaks.Id -contains 35){$script:GO_extraList.Items.Clear();GO-RenderInputExtras}
         $script:GO_findIndex=-1
         GO-UpdateApplyState

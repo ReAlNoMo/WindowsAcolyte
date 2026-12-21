@@ -48,14 +48,34 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
     $paletteAst=$shell.Find({param($n)$n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq ('$Global:'+$theme)},$true)
     $palette=& ([scriptblock]::Create($paletteAst.Right.Extent.Text))
     $Global:PTS_Brush=@{};foreach($key in $palette.Keys){$Global:PTS_Brush[$key]=[Windows.Media.BrushConverter]::new().ConvertFromString($palette[$key])}
+    foreach($key in @('ScrollTrack','ScrollThumb','ScrollThumbActive')){$script:hostWindow.Resources["Dyn$key"]=$Global:PTS_Brush[$key]}
+    $script:hostWindow.Resources.DynGamingRowHover=$Global:PTS_Brush.TweakRowHover
+    $script:hostWindow.Resources.DynGamingExperimentalText=$Global:PTS_Brush.ExperimentalText
     foreach($width in @(540,900,1280)){
         $view=GO-NewWorkspace
+        $view.Resources.MergedDictionaries.Add($script:hostWindow.Resources)
         $script:GO_hwText.Text="CPU: Example processor`nGPU: Example graphics`nRAM: 32 GB | Windows Build: 26100"
         GO-RenderList -States $states
         foreach($line in 1..8){GO-AddLog "Synthetic activity line $line" 'INFO'}
         Arrange-Workspace $view $width 700
         $headings=@($script:GO_tweakList.Items | Where-Object {$_ -is [Windows.Controls.TextBlock]})
-        Assert-Layout ($script:GO_cardViews.Count -eq 37 -and $headings.Count -eq 9 -and @(Get-VisibleIds).Count -eq 37) "Complete list with nine headings: $theme/$width"
+        Assert-Layout ($script:GO_cardViews.Count -eq 37 -and $headings.Count -eq 8 -and @(Get-VisibleIds).Count -eq 37) "Complete list with eight headings: $theme/$width"
+        Assert-Layout ((GO-GetCategory ($script:GO_tweaks | Where-Object Id -eq 37)) -eq 'Privacy' -and
+            (GO-GetCategory ($script:GO_tweaks | Where-Object Id -eq 38)) -eq 'Network') "Experimental tasks are grouped by function: $theme/$width"
+        $hover=$script:GO_cardViews[37].Style.Triggers[0]
+        Assert-Layout ($hover.Property -eq [Windows.UIElement]::IsMouseOverProperty -and $hover.Value -eq $true -and
+            $hover.Setters[0].Property -eq [Windows.Controls.Border]::BackgroundProperty -and
+            $hover.Setters[0].Value.ResourceKey -eq 'DynGamingRowHover' -and
+            $view.FindResource('DynGamingRowHover').Color -eq $Global:PTS_Brush.TweakRowHover.Color -and
+            $script:GO_cardViews[37].Background.Color.A -eq 0) "Full-row mouse-over and transparent hit area use theme colors: $theme/$width"
+        $hintWidth=$script:GO_cardViews[30].Child.ColumnDefinitions[4].ActualWidth
+        Assert-Layout ($hintWidth -eq $(if($width -lt 660){0}else{84})) "Narrow rows reserve space for names: $theme/$width"
+        foreach($id in @(24,30,37,38)){
+            $name=$script:GO_cardViews[$id].Child.Children[2]
+            $suffix=$name.Children[0]
+            Assert-Layout ($suffix.Text -eq '(experimental)' -and $suffix.Foreground.Color -eq $Global:PTS_Brush.ExperimentalText.Color -and
+                [Windows.Controls.DockPanel]::GetDock($suffix) -eq 'Right' -and $suffix.ActualWidth -le $name.ActualWidth) "Experimental suffix stays visible: #$id/$theme/$width"
+        }
         Assert-Layout (-not $view.FindName('CategoryRail') -and -not $view.FindName('CategoryPicker')) "No category switching: $theme/$width"
         Assert-Layout (-not $script:GO_applyBtn.IsEnabled) "No automatic pending changes: $theme/$width"
         foreach($button in @('FaceitBtn','ValorantBtn','LoadProfileBtn','SaveProfileBtn','SelectAllBtn','SelectSafeBtn','SelectMediumBtn','SelectHighBtn','SelectNoneBtn','DisplayExperimentBtn','RecheckBtn','RevertBtn','FindBtn')){
@@ -115,6 +135,7 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         $detailContent=$details.Content.Children[0].Content
         $expanders=@($detailContent.Children | Where-Object {$_ -is [Windows.Controls.Expander]})
         Assert-Layout ($expanders.Count -eq 2 -and -not $expanders[1].IsExpanded -and $expanders[1].Content.Text -like '*HwSchMode*') "Technical details available without replacing the list: $theme/$width"
+        Assert-Layout ($details.TryFindResource([Windows.Controls.Primitives.ScrollBar]) -eq $script:hostWindow.TryFindResource([Windows.Controls.Primitives.ScrollBar])) "Details inherits the app scroll style: $theme/$width"
         $details.Close()
         Arrange-Workspace $view $width 400
         $footer=$view.FindName('EstimateBar');$point=$footer.TranslatePoint([Windows.Point]::new(0,0),$view)
@@ -132,7 +153,11 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         function Global:GO-ApplyVerifiedTweak {throw 'Unexpected system IO'}
         $script:GO_applyBtn.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
         Assert-Layout (($script:reviewedIds -join ',') -eq '9,12') "Cancel review applies nothing: $theme/$width"
-        if($PreviewDirectory){Arrange-Workspace $view $width 700;Save-LayoutPreview $view $width 700 (Join-Path $PreviewDirectory "$theme-$width.png")}
+        if($PreviewDirectory){
+            $script:GO_listScroller.ScrollToTop()
+            Arrange-Workspace $view $width 700
+            Save-LayoutPreview $view $width 700 (Join-Path $PreviewDirectory "$theme-$width.png")
+        }
         # Exercise the actual shell ScrollViewer/ContentControl hierarchy, including its margins.
         $outer=$script:hostWindow.FindName('ContentScroller');$hostContent=$script:hostWindow.FindName('ContentHost')
         $outer.VerticalScrollBarVisibility='Disabled';$hostContent.Content=$view

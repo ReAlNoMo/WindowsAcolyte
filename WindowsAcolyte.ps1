@@ -7,7 +7,7 @@
     single WPF shell window. Requires PowerShell 7+ and runs elevated.
 .NOTES
     Author  : ReAlNoMo
-    Version : 2.1.12
+    Version : 2.1.13
 #>
 
 param([string]$LogRoot, [switch]$Development)
@@ -241,6 +241,11 @@ $Global:PTS_Theme = @{
     Success              = "#16723A"
     Danger               = "#A62020"
     Warning              = "#805400"
+    ExperimentalText     = "#A44708"
+    TweakRowHover        = "#EDF4F8"
+    ScrollTrack          = "#E6EEF3"
+    ScrollThumb          = "#668297"
+    ScrollThumbActive    = "#345772"
     LogBg                = "#F7F9FA"
     LogBorder            = "#6C8799"
     Divider              = "#8CA6B7"
@@ -291,6 +296,11 @@ $Global:PTS_ThemeDark = @{
     Success              = "#7FDB9C"
     Danger               = "#FF9C95"
     Warning              = "#D69A25"
+    ExperimentalText     = "#FFB061"
+    TweakRowHover        = "#0A3D5C"
+    ScrollTrack          = "#082437"
+    ScrollThumb          = "#648BA6"
+    ScrollThumbActive    = "#A2C0D4"
     LogBg                = "#00253F"
     LogBorder            = "#7292A6"
     Divider              = "#7292A6"
@@ -485,6 +495,11 @@ function Global:Apply-PTSTheme {
 }
  
 function Global:Update-PTSStyles {
+    foreach ($key in @('ScrollTrack', 'ScrollThumb', 'ScrollThumbActive')) {
+        $Global:PTS_Window.Resources["Dyn$key"] = $Global:PTS_Brush[$key]
+    }
+    $Global:PTS_Window.Resources["DynGamingRowHover"] = $Global:PTS_Brush["TweakRowHover"]
+    $Global:PTS_Window.Resources["DynGamingExperimentalText"] = $Global:PTS_Brush["ExperimentalText"]
     $pbStyle = $Global:PTS_Window.FindResource("PrimaryButton")
     if ($pbStyle) { $pbStyle.IsSealed | Out-Null }
     $Global:PTS_Window.Resources["DynPrimary"]           = $Global:PTS_Brush["Primary"]
@@ -550,6 +565,107 @@ function Global:Update-PTSStyles {
         <SolidColorBrush x:Key="DynTileHoverBorder"    Color="#805400"/>
         <SolidColorBrush x:Key="DynBtnDisabledBg"      Color="#DCE5EB"/>
         <SolidColorBrush x:Key="DynBtnDisabledFg"      Color="#607B8B"/>
+
+        <Style x:Key="ScrollArrow" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Foreground" Value="{DynamicResource DynScrollThumb}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource DynScrollThumbActive}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value=".38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Background" Value="{DynamicResource DynScrollTrack}"/>
+            <Setter Property="Width" Value="15"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border x:Name="ScrollRail" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <DockPanel>
+                                <RepeatButton x:Name="StepBack" DockPanel.Dock="Top" Width="15" Height="15"
+                                              Style="{StaticResource ScrollArrow}" FontSize="9" Content="▲"
+                                              AutomationProperties.Name="Scroll up" Command="ScrollBar.LineUpCommand"/>
+                                <RepeatButton x:Name="StepForward" DockPanel.Dock="Bottom" Width="15" Height="15"
+                                              Style="{StaticResource ScrollArrow}" FontSize="9" Content="▼"
+                                              AutomationProperties.Name="Scroll down" Command="ScrollBar.LineDownCommand"/>
+                                <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton x:Name="PageBack" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageUpCommand" AutomationProperties.Name="Page up"/>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb x:Name="ScrollThumb" Background="{DynamicResource DynScrollThumb}">
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border Background="{TemplateBinding Background}" Margin="3,2" CornerRadius="4"/>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton x:Name="PageForward" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageDownCommand" AutomationProperties.Name="Page down"/>
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger SourceName="ScrollThumb" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ScrollThumb" Property="Background" Value="{DynamicResource DynScrollThumbActive}"/>
+                            </Trigger>
+                            <Trigger SourceName="ScrollThumb" Property="IsDragging" Value="True">
+                                <Setter TargetName="ScrollThumb" Property="Background" Value="{DynamicResource DynScrollThumbActive}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="ScrollThumb" Property="Opacity" Value=".38"/>
+                            </Trigger>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                                <Setter TargetName="StepBack" Property="DockPanel.Dock" Value="Left"/>
+                                <Setter TargetName="StepForward" Property="DockPanel.Dock" Value="Right"/>
+                                <Setter TargetName="StepBack" Property="Content" Value="◀"/>
+                                <Setter TargetName="StepForward" Property="Content" Value="▶"/>
+                                <Setter TargetName="StepBack" Property="AutomationProperties.Name" Value="Scroll left"/>
+                                <Setter TargetName="StepForward" Property="AutomationProperties.Name" Value="Scroll right"/>
+                                <Setter TargetName="StepBack" Property="Command" Value="ScrollBar.LineLeftCommand"/>
+                                <Setter TargetName="StepForward" Property="Command" Value="ScrollBar.LineRightCommand"/>
+                                <Setter TargetName="PageBack" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+                                <Setter TargetName="PageForward" Property="Command" Value="ScrollBar.PageRightCommand"/>
+                                <Setter TargetName="PageBack" Property="AutomationProperties.Name" Value="Page left"/>
+                                <Setter TargetName="PageForward" Property="AutomationProperties.Name" Value="Page right"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="15"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
 
         <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Background"     Value="{DynamicResource DynPrimary}"/>
@@ -796,7 +912,7 @@ function Global:Update-PTSStyles {
                 </Grid.ColumnDefinitions>
 
                 <TextBlock x:Name="FooterLeft" Grid.Column="0"
-                           Text="v2.1.12  |  Administrator"
+                           Text="v2.1.13  |  Administrator"
                            Foreground="#3C5669" FontSize="11" FontWeight="SemiBold"
                            VerticalAlignment="Center" Margin="20,10,0,10"/>
 
