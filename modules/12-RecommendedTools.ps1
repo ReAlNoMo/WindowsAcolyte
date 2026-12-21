@@ -11,6 +11,11 @@ function Global:RT-GetTools {
           Use='For NVIDIA users who want to select driver components explicitly.';
           Note='Keep components needed for your hardware and features. Removing components does not guarantee higher FPS. Publisher page could not be rechecked on 2026-10-26.';
           Url='https://www.techpowerup.com/nvcleanstall/'}
+        @{Group='GPU & Drivers'; Name='Radeon Software Slimmer';
+          Purpose='Customize which components are included in an AMD Radeon Software installation.';
+          Use='For AMD Radeon users who want to omit optional components from the driver package before installation.';
+          Note='A third-party tool that requires administrator rights. Keep components needed for your hardware and features.';
+          Url='https://github.com/GSDragoon/RadeonSoftwareSlimmer/releases/tag/1.13.0'}
         @{Group='GPU & Drivers'; Name='DDU - Display Driver Uninstaller';
           Purpose='Remove display drivers for a clean reinstallation.';
           Use='Targeted troubleshooting of driver problems or a GPU vendor change.';

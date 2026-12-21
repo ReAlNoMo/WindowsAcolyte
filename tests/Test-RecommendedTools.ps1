@@ -21,6 +21,7 @@ foreach ($name in @('Register-PowerToolsModule', 'Show-PTSModuleView')) {
     . ([scriptblock]::Create($definition.Extent.Text))
 }
 $Global:PTS_Modules = [System.Collections.ArrayList]::new()
+. (Join-Path $root 'modules\00-ProcessingOverlay.ps1')
 . (Join-Path $root 'modules\05-GamingOptimizer.ps1')
 . (Join-Path $root 'modules\12-RecommendedTools.ps1')
 $module = $Global:PTS_Modules | Where-Object Id -eq 'recommended-tools'
@@ -44,7 +45,9 @@ foreach ($key in $shellWindow.Resources.Keys) {
     [System.Windows.Application]::Current.Resources[$key] = $shellWindow.Resources[$key]
 }
 $tools = @(RT-GetTools)
-Assert-RT ($tools.Count -eq 13 -and @($tools.Group | Select-Object -Unique).Count -eq 6) 'Thirteen tool entries in six groups'
+Assert-RT ($tools.Count -eq 14 -and @($tools.Group | Select-Object -Unique).Count -eq 6) 'Fourteen tool entries in six groups'
+$radeon = @($tools | Where-Object Name -eq 'Radeon Software Slimmer')
+Assert-RT ($radeon.Count -eq 1 -and $radeon[0].Group -eq 'GPU & Drivers' -and $radeon[0].Url -ceq 'https://github.com/GSDragoon/RadeonSoftwareSlimmer/releases/tag/1.13.0') 'Radeon Software Slimmer links to release 1.13.0 under GPU & Drivers'
 foreach ($themeName in @('PTS_Theme','PTS_ThemeDark')) {
     # Use the shell palettes rather than hardcoded color values.
     $assignment = $shellAst.Find({param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq ('$Global:' + $themeName)}, $true)
@@ -73,7 +76,7 @@ foreach ($themeName in @('PTS_Theme','PTS_ThemeDark')) {
     $report.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Button]::ClickEvent))
     Assert-RT ($script:openedUrls[-1] -eq 'https://github.com/ReAlNoMo/WindowsAcolyte/issues') "Link reporting opens the project issue page: $themeName"
     $cards = @($view.Children | Where-Object { $_ -is [System.Windows.Controls.Border] -and $_.Tag -eq 'RecommendedToolCard' })
-    Assert-RT ($cards.Count -eq 13) "All tool cards rendered: $themeName"
+    Assert-RT ($cards.Count -eq 14) "All tool cards rendered: $themeName"
     foreach ($card in $cards) {
         foreach ($button in $card.Child.Children | Where-Object { $_ -is [System.Windows.Controls.Button] }) {
             $button.RaiseEvent([System.Windows.RoutedEventArgs]::new([System.Windows.Controls.Button]::ClickEvent))

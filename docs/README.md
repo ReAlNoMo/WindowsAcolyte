@@ -1,6 +1,6 @@
 # WindowsAcolyte - Project Overview
 
-Current version: `v2.1.15` (2026-12-21).
+Current version: `v2.1.16` (2026-12-21).
 
 This overview accompanies the [main README](https://github.com/ReAlNoMo/WindowsAcolyte/blob/main/README.md). Paths below are relative to the Git repository root. The local workspace also keeps a matching copy of this overview one directory above the checkout.
 
@@ -23,7 +23,7 @@ WindowsAcolyte is a Windows PowerShell 7 + WPF desktop toolkit for administratio
 | Rescue ISO Downloader | Downloader | Recovery, partitioning, cloning, malware, memory-test, wiping and boot-repair images |
 | Ultimate Performance Power Plan | Gaming Performance | Dedicated plan and explicit AC/DC processor, display and device settings |
 | Shortcut Arrow Visibility | Windows Tools | Overlay precheck, typed original-state backup, transparent ICO and restore |
-| Recommended Tools | Gaming Performance | Thirteen entries grouped into GPU/drivers, CPU/RAM, monitor/mouse, diagnostics, audio and Windows utilities; Equalizer APO + Peace has separate official project links |
+| Recommended Tools | Gaming Performance | Fourteen entries across six categories, including [Radeon Software Slimmer 1.13.0](https://github.com/GSDragoon/RadeonSoftwareSlimmer/releases/tag/1.13.0) under GPU & Drivers and separate project links for Equalizer APO and Peace |
 
 The Linux ISO downloader does not verify checksums or resume interrupted downloads. The AV scanner downloader checks the file size and MZ executable header, not a checksum or publisher signature. Verify downloads independently using official publisher checksums or signatures before use.
 

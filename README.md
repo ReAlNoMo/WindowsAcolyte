@@ -108,7 +108,7 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.15`
+**Current version:** `v2.1.16`
 
 ### Shared processing indicator
 
@@ -513,11 +513,11 @@ Command semantics: [Microsoft fsutil behavior](https://learn.microsoft.com/en-us
 A gold warning panel labeled **EXTERNAL LINKS - LIABILITY NOTICE** appears above all recommendations in both Light and Dark modes. It explains that linked websites/downloads are third-party content, describes the limits of warranty/liability to the extent legally permitted, reminds users of destination-site privacy/usage terms and retains statutory liability and review/removal obligations. **Report a problematic link (GitHub Issues)** opens the project issue page without submitting anything automatically. Sensitive security reports should follow `SECURITY.md` instead of public issues.
 
 Research reviewed on 2026-10-26: [Handelskammer Hamburg - link liability](https://www.handelskammer-hamburg.de/recht-steuern/wirtschaftssrecht/datenschutz-it-medien/linkhaftung-6683590), [BGH I ZR 74/14, full judgment (PDF)](https://medien-internet-und-recht.de/pdf/VT-MIR-2016-Dok-002.pdf). A notice alone does not automatically exclude liability; the implementation avoids promising this. See also `DISCLAIMER.md`.
-A separate page in Gaming Performance, replacing the Gaming Optimizer's former Recommended Tools popup. Thirteen recommendation entries are grouped into six categories:
+A separate page in Gaming Performance, replacing the Gaming Optimizer's former Recommended Tools popup. Fourteen recommendation entries are grouped into six categories:
 
 | Category | Tools |
 |---|---|
-| GPU & Drivers | MSI Afterburner + RTSS, NVCleanstall, DDU |
+| GPU & Drivers | MSI Afterburner + RTSS, NVCleanstall, [Radeon Software Slimmer](https://github.com/GSDragoon/RadeonSoftwareSlimmer/releases/tag/1.13.0), DDU |
 | CPU & RAM | Process Lasso, ISLC |
 | Monitor & Mouse | Dual Monitor Tools, Custom Resolution Utility (CRU) |
 | Diagnostics | LatencyMon, TimerTool, InSpectre |
@@ -860,7 +860,10 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.15 (Current) - 2026-12-21
+## v2.1.16 (Current) - 2026-12-21
+- Add Radeon Software Slimmer 1.13.0 to Recommended Tools under GPU & Drivers.
+
+## v2.1.15 - 2026-12-21
 - Add Nobara Steam-HTPC, Nobara Steam-Handheld, and CachyOS Handheld to Linux Gaming Distros.
 
 ## v2.1.14 - 2026-12-21
@@ -1019,7 +1022,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.15 • December 2026
+Version 2.1.16 • December 2026
 
 ---
 
