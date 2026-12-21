@@ -73,7 +73,78 @@ Register-PowerToolsModule `
         <StackPanel Grid.Column="0">
             <TextBlock Text="MAX PARALLEL DOWNLOADS" Foreground="{DynamicResource DynSectionLabel}" FontSize="10"
                        FontWeight="Bold" Margin="0,0,0,6"/>
-            <ComboBox x:Name="ParallelCombo" Height="40" FontSize="13" Padding="10,8">
+            <ComboBox x:Name="ParallelCombo" Height="40" FontSize="13" Padding="10,8"
+                      Background="{DynamicResource DynBtnSecBg}"
+                      BorderBrush="{DynamicResource DynBtnSecBorder}" BorderThickness="1.5"
+                      Foreground="{DynamicResource DynTextDark}"
+                      AutomationProperties.Name="Max parallel downloads">
+                <ComboBox.ItemContainerStyle>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource DynTextDark}"/>
+                        <Setter Property="Padding" Value="10,4"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ItemBorder" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource DynAccentSoft}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource DynBtnSecHover}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ComboBox.ItemContainerStyle>
+                <ComboBox.Template>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="DropDownToggle" Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent"/>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Border x:Name="FieldBorder" IsHitTestVisible="False"
+                                    Background="{TemplateBinding Background}" CornerRadius="8"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                                <Grid>
+                                    <Path HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          Data="M 0,0 L 4,4 L 8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5"/>
+                                    <ContentPresenter Margin="0,0,16,0" VerticalAlignment="Center"
+                                                      Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                                </Grid>
+                            </Border>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="2"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                        MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource DynBtnSecHoverBorder}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{DynamicResource DynBtnSecHoverBorder}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </ComboBox.Template>
                 <ComboBoxItem Content="1"/>
                 <ComboBoxItem Content="2" IsSelected="True"/>
                 <ComboBoxItem Content="3"/>
@@ -201,9 +272,6 @@ Register-PowerToolsModule `
     $Global:RISO_destBox.Background = $Global:PTS_Brush["InputBg"]
     $Global:RISO_destBox.Foreground = $Global:PTS_Brush["InputFg"]
     $Global:RISO_destBox.BorderBrush = $Global:PTS_Brush["Border"]
-    $Global:RISO_parallel.Foreground = $Global:PTS_Brush["InputFg"]
-    $Global:RISO_parallel.Background = $Global:PTS_Brush["InputBg"]
-    $Global:RISO_parallel.BorderBrush = $Global:PTS_Brush["Border"]
     $Global:RISO_logBox.Foreground = $Global:PTS_Brush["TextMuted"]
     $Global:RISO_logBorder.Background = $Global:PTS_Brush["LogBg"]
     $Global:RISO_logBorder.BorderBrush = $Global:PTS_Brush["LogBorder"]
@@ -211,12 +279,6 @@ Register-PowerToolsModule `
     $Global:RISO_progressListBorder.BorderBrush = $Global:PTS_Brush["Border"]
     foreach ($cb in $Global:RISO_checks.Values) {
         if ($cb) { $cb.Foreground = $Global:PTS_Brush["TextMid"] }
-    }
-    foreach ($cbItem in $Global:RISO_parallel.Items) {
-        if ($cbItem -is [System.Windows.Controls.ComboBoxItem]) {
-            $cbItem.Foreground = $Global:PTS_Brush["InputFg"]
-            $cbItem.Background = $Global:PTS_Brush["InputBg"]
-        }
     }
 
     function Global:RISO-AddLog {
