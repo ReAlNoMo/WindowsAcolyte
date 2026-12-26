@@ -29,6 +29,7 @@ if ($ReadOnly) {
 
 # Optional input/USB controls use separate baseline/provider tests; never execute their
 # machine-backed operations through the legacy registry/native-command model.
+$memoryTweak=$script:GO_tweaks | Where-Object Id -eq 39
 $script:GO_tweaks = @($script:GO_tweaks | Where-Object { $_.Id -le 29 })
 
 $script:assertions = 0
@@ -334,4 +335,85 @@ $target=GO-GetBitsExperimentTarget
 Assert-Audit (@($target.Keys | Where-Object {$script:bitsState[$_] -ne $target[$_]}).Count -eq 0) 'BITS retry sets all five policy fields'
 GO-ResetCs2Experiment 38
 Assert-Audit ($script:bitsState.MaxTransferRateOnSchedule -eq 256 -and @($script:bitsState.Values | Where-Object {$null -eq $_}).Count -eq 4 -and -not $script:experimentBaselines.ContainsKey(38)) 'BITS Reset restores originals and removes absent values'
+
+# Only the MemoryCompression flag is simulated. Never invoke live MMAgent writes.
+$script:memoryCompression=$false
+$script:memoryMode='Normal'
+$script:memoryWrites=@()
+function Global:Get-MMAgent {
+    param($ErrorAction)
+    if($script:memoryMode -eq 'Denied'){throw 'Simulated MMAgent access denied.'}
+    if($script:memoryMode -eq 'MissingProperty'){return [pscustomobject]@{PageCombining=$true}}
+    if($script:memoryMode -eq 'Malformed'){return [pscustomobject]@{MemoryCompression='False'}}
+    if($script:memoryMode -eq 'Multiple'){
+        [pscustomobject]@{MemoryCompression=$false}
+        [pscustomobject]@{MemoryCompression=$true}
+        return
+    }
+    [pscustomobject]@{MemoryCompression=$script:memoryCompression;PageCombining=$true;ApplicationLaunchPrefetching=$true}
+}
+function Global:Enable-MMAgent {
+    param([switch]$MemoryCompression,$ErrorAction)
+    if(-not $MemoryCompression){throw 'MemoryCompression flag was not supplied.'}
+    $script:memoryWrites+='Enable'
+    if($script:memoryMode -eq 'EnableFails'){throw 'Simulated MMAgent enable failure.'}
+    if($script:memoryMode -ne 'NoChange'){$script:memoryCompression=$true}
+}
+function Global:Disable-MMAgent {
+    param([switch]$MemoryCompression,$ErrorAction)
+    if(-not $MemoryCompression){throw 'MemoryCompression flag was not supplied.'}
+    $script:memoryWrites+='Disable'
+    if($script:memoryMode -eq 'ResetFails'){throw 'Simulated MMAgent reset failure.'}
+    $script:memoryCompression=$false
+}
+Assert-Audit ($memoryTweak.Optional -and $memoryTweak.Experimental -and (GO-GetCategory $memoryTweak) -eq 'Memory') 'Memory compression requires explicit opt-in in its own functional group'
+Assert-Audit ((GO-GetTweakState $memoryTweak).Status -eq 'MISSING') 'Disabled memory compression is not applied'
+GO-ApplyVerifiedTweak $memoryTweak
+Assert-Audit ($script:memoryCompression -and -not $script:experimentBaselines[39].State.MemoryCompression -and
+    (GO-GetTweakState $memoryTweak).Applied) 'Memory compression Apply saves the disabled original and verifies the enabled flag'
+GO-ApplyCs2Experiment 39
+Assert-Audit (($script:memoryWrites -join ',') -eq 'Enable') 'Repeated Apply preserves the baseline and skips redundant enablement'
+GO-ResetCs2Experiment 39
+Assert-Audit (-not $script:memoryCompression -and -not $script:experimentBaselines.ContainsKey(39)) 'Reset restores originally disabled memory compression'
+$script:memoryCompression=$true
+$script:memoryWrites=@()
+GO-ApplyCs2Experiment 39
+GO-ResetCs2Experiment 39
+Assert-Audit ($script:memoryCompression -and $script:memoryWrites.Count -eq 0) 'Reset preserves originally enabled memory compression'
+$script:memoryCompression=$false
+foreach($mode in @('EnableFails','NoChange')){
+    $script:memoryMode=$mode
+    $failed=$false
+    try { GO-ApplyCs2Experiment 39 } catch { $failed=$true }
+    Assert-Audit ($failed -and -not $script:memoryCompression -and $script:experimentBaselines.ContainsKey(39)) "Failed enablement remains recoverable: $mode"
+    $script:memoryMode='Normal'
+    GO-ResetCs2Experiment 39
+}
+foreach($mode in @('Denied','MissingProperty','Malformed','Multiple')){
+    $script:memoryMode=$mode
+    $script:memoryWrites=@()
+    $failed=$false
+    try { GO-ApplyCs2Experiment 39 } catch { $failed=$true }
+    Assert-Audit ($failed -and $script:memoryWrites.Count -eq 0 -and
+        (GO-GetTweakState $memoryTweak).Status -eq 'CHECK ERROR' -and
+        -not $script:experimentBaselines.ContainsKey(39)) "Unknown MMAgent state blocks Apply before writes: $mode"
+}
+$script:memoryMode='Normal'
+GO-ApplyCs2Experiment 39
+$script:memoryMode='ResetFails'
+$failed=$false
+try { GO-ResetCs2Experiment 39 } catch { $failed=$true }
+Assert-Audit ($failed -and $script:experimentBaselines.ContainsKey(39)) 'Failed Reset retains the original memory-compression baseline'
+$script:memoryMode='Normal'
+GO-ResetCs2Experiment 39
+Assert-Audit (-not $script:memoryCompression -and -not $script:experimentBaselines.ContainsKey(39)) 'Memory-compression Reset succeeds after a recoverable failure'
+foreach($state in @([pscustomobject]@{},[pscustomobject]@{MemoryCompression='False'},[pscustomobject]@{MemoryCompression=$true;Extra=$true})){
+    $failed=$false
+    try { GO-TestExperimentBaseline 39 $state } catch { $failed=$true }
+    Assert-Audit $failed 'Invalid memory-compression baselines are rejected'
+}
+$script:memoryWrites=@()
+$failed=$false
+try { GO-ResetCs2Experiment 39 } catch { $failed=$true }
+Assert-Audit ($failed -and $script:memoryWrites.Count -eq 0) 'Reset without a baseline does not change memory compression'
 Write-Output "PASS: $script:assertions assertions; 29 option lifecycles; 812 Apply pairs + 812 Reset pairs. No machine settings changed."

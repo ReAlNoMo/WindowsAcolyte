@@ -59,7 +59,7 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         foreach($line in 1..8){GO-AddLog "Synthetic activity line $line" 'INFO'}
         Arrange-Workspace $view $width 700
         $headings=@($script:GO_tweakList.Items | Where-Object {$_ -is [Windows.Controls.TextBlock]})
-        Assert-Layout ($script:GO_cardViews.Count -eq 37 -and $headings.Count -eq 8 -and @(Get-VisibleIds).Count -eq 37) "Complete list with eight headings: $theme/$width"
+        Assert-Layout ($script:GO_cardViews.Count -eq 38 -and $headings.Count -eq 9 -and @(Get-VisibleIds).Count -eq 38) "Complete list with nine headings: $theme/$width"
         Assert-Layout ((GO-GetCategory ($script:GO_tweaks | Where-Object Id -eq 37)) -eq 'Privacy' -and
             (GO-GetCategory ($script:GO_tweaks | Where-Object Id -eq 38)) -eq 'Network') "Experimental tasks are grouped by function: $theme/$width"
         $hover=$script:GO_cardViews[37].Style.Triggers[0]
@@ -70,7 +70,7 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
             $script:GO_cardViews[37].Background.Color.A -eq 0) "Full-row mouse-over and transparent hit area use theme colors: $theme/$width"
         $hintWidth=$script:GO_cardViews[30].Child.ColumnDefinitions[4].ActualWidth
         Assert-Layout ($hintWidth -eq $(if($width -lt 660){0}else{84})) "Narrow rows reserve space for names: $theme/$width"
-        foreach($id in @(24,30,37,38)){
+        foreach($id in @(24,30,37,38,39)){
             $name=$script:GO_cardViews[$id].Child.Children[2]
             $suffix=$name.Children[0]
             Assert-Layout ($suffix.Text -eq '(experimental)' -and $suffix.Foreground.Color -eq $Global:PTS_Brush.ExperimentalText.Color -and
@@ -111,10 +111,10 @@ foreach($theme in @('PTS_Theme','PTS_ThemeDark')){
         $script:GO_checkboxes[9].IsChecked=$true
         $script:GO_search.Text='AutoGameModeEnabled'
         $view.FindName('FindBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
-        Assert-Layout ($script:GO_logBox.Text -like '*Match 1/1:*Windows Game Mode*' -and @(Get-VisibleIds).Count -eq 37) "Technical search jumps without filtering: $theme/$width"
+        Assert-Layout ($script:GO_logBox.Text -like '*Match 1/1:*Windows Game Mode*' -and @(Get-VisibleIds).Count -eq 38) "Technical search jumps without filtering: $theme/$width"
         $script:GO_statusFilter.SelectedIndex=1
         GO-FindNext
-        Assert-Layout ($script:GO_logBox.Text -like '*No tweaks match the search and status.*' -and @(Get-VisibleIds).Count -eq 37) "Status narrows search without hiding buttons: $theme/$width"
+        Assert-Layout ($script:GO_logBox.Text -like '*No tweaks match the search and status.*' -and @(Get-VisibleIds).Count -eq 38) "Status narrows search without hiding buttons: $theme/$width"
         $view.FindName('ClearSearchBtn').RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
         GO-RenderList -States $states
         Assert-Layout ($script:GO_checkboxes[9].IsChecked -and $script:GO_checkboxes[12].IsChecked) "Recheck retains pending choices: $theme/$width"

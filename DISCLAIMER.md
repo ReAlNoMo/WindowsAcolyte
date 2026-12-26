@@ -175,7 +175,7 @@ Before applying advanced or high-risk changes, users are strongly encouraged to:
 ---
 
 **WindowsAcolyte**
-Version 2.1.13 • ReAlNoMo
+Version 2.1.18 • ReAlNoMo
 
 ## External links in Recommended Tools
 

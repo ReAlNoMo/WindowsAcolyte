@@ -223,18 +223,18 @@ Open Display settings?
     }
 
     function Global:GO-GetUsbBackupPath {
-        param([ValidateRange(30,38)][int]$Id)
-        $file = if ($Id -in @(37,38)) { "experimental-original-$Id.json" } elseif ($Id -in @(32,33,35,36)) { "input-original-$Id-$(GO-GetInputUserSid).json" } else { "usb-original-$Id.json" }
+        param([ValidateRange(30,39)][int]$Id)
+        $file = if ($Id -in @(37,38,39)) { "experimental-original-$Id.json" } elseif ($Id -in @(32,33,35,36)) { "input-original-$Id-$(GO-GetInputUserSid).json" } else { "usb-original-$Id.json" }
         return (Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) "WindowsAcolyte\GamingOptimizer\$file")
     }
 
     function Global:GO-ReadUsbBackup {
-        param([ValidateRange(30,38)][int]$Id)
+        param([ValidateRange(30,39)][int]$Id)
         $path = GO-GetUsbBackupPath $Id
         if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
         $backup = Get-Content -LiteralPath $path -Raw -EA Stop | ConvertFrom-Json -EA Stop
         if ($backup.Version -ne 1 -or $backup.Id -ne $Id) { throw "Invalid optional-setting backup: $path" }
-        if ($Id -in @(37,38)) {
+        if ($Id -in @(37,38,39)) {
             GO-TestExperimentBaseline $Id $backup.State
         } elseif ($Id -eq 30) {
             if ($backup.State.Exists -isnot [bool] -or ($backup.State.Exists -and
@@ -270,7 +270,7 @@ Open Display settings?
     }
 
     function Global:GO-WriteUsbBackup {
-        param([ValidateRange(30,38)][int]$Id, $Backup)
+        param([ValidateRange(30,39)][int]$Id, $Backup)
         $path = GO-GetUsbBackupPath $Id
         $directory = Split-Path -Parent $path
         foreach ($asset in @((Split-Path -Parent $directory),$directory,$path)) {
@@ -289,7 +289,7 @@ Open Display settings?
         $temporary = "$path.$([guid]::NewGuid().ToString('N')).tmp"
         try {
             $Backup | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $temporary -Encoding UTF8 -EA Stop
-            if($Id -in @(37,38)){
+            if($Id -in @(37,38,39)){
                 # A concurrent Apply must not replace the first saved experimental baseline.
                 [IO.File]::Move($temporary,$path)
             } else {
@@ -668,6 +668,12 @@ namespace WindowsAcolyteInputV1 {
 
     function Global:GO-TestExperimentBaseline {
         param([int]$Id,$State)
+        if($Id -eq 39){
+            if(@($State.PSObject.Properties.Name).Count -ne 1 -or $State.MemoryCompression -isnot [bool]){
+                throw 'Invalid original memory-compression state.'
+            }
+            return
+        }
         if($Id -eq 37){
             $names=@($State.PSObject.Properties.Name)
             if('Consolidator' -notin $names -or @($names | Where-Object {$_ -notin @('Consolidator','UsbCeip')}).Count){
@@ -692,7 +698,14 @@ namespace WindowsAcolyteInputV1 {
     }
 
     function Global:GO-GetExperimentState {
-        param([ValidateSet(37,38)][int]$Id)
+        param([ValidateSet(37,38,39)][int]$Id)
+        if($Id -eq 39){
+            $agents=@(Get-MMAgent -ErrorAction Stop)
+            if($agents.Count -ne 1 -or $agents[0].MemoryCompression -isnot [bool]){
+                throw 'MMAgent did not return a valid memory-compression state.'
+            }
+            return [ordered]@{MemoryCompression=$agents[0].MemoryCompression}
+        }
         if($Id -eq 37){
             $path='\Microsoft\Windows\Customer Experience Improvement Program\'
             try { $tasks=@(Get-ScheduledTask -TaskPath $path -ErrorAction Stop) }
@@ -721,8 +734,14 @@ namespace WindowsAcolyteInputV1 {
     }
 
     function Global:GO-SetExperimentState {
-        param([ValidateSet(37,38)][int]$Id,$State)
-        if($Id -eq 37){
+        param([ValidateSet(37,38,39)][int]$Id,$State)
+        if($Id -eq 39){
+            $current=GO-GetExperimentState 39
+            if($current.MemoryCompression -ne $State.MemoryCompression){
+                if($State.MemoryCompression){ Enable-MMAgent -MemoryCompression -ErrorAction Stop | Out-Null }
+                else{ Disable-MMAgent -MemoryCompression -ErrorAction Stop | Out-Null }
+            }
+        } elseif($Id -eq 37){
             $path='\Microsoft\Windows\Customer Experience Improvement Program\'
             $existing=GO-GetExperimentState 37
             foreach($name in $State.Keys){
@@ -747,7 +766,7 @@ namespace WindowsAcolyteInputV1 {
     }
 
     function Global:GO-ApplyCs2Experiment {
-        param([ValidateSet(37,38)][int]$Id)
+        param([ValidateSet(37,38,39)][int]$Id)
         $before=GO-GetExperimentState $Id
         if($Id -eq 37 -and -not $before.Contains('Consolidator')){throw 'Consolidator is not available.'}
         $backup=GO-ReadUsbBackup $Id
@@ -755,7 +774,7 @@ namespace WindowsAcolyteInputV1 {
             throw 'The CEIP task set changed. Reset saved tasks before applying again.'
         }
         if(-not $backup){GO-WriteUsbBackup $Id @{Version=1;Id=$Id;State=$before}}
-        $target=if($Id -eq 38){GO-GetBitsExperimentTarget}else{
+        $target=if($Id -eq 39){[ordered]@{MemoryCompression=$true}}elseif($Id -eq 38){GO-GetBitsExperimentTarget}else{
             $disabled=[ordered]@{}
             foreach($name in $before.Keys){$disabled[$name]=$false}
             $disabled
@@ -771,7 +790,7 @@ namespace WindowsAcolyteInputV1 {
     }
 
     function Global:GO-ResetCs2Experiment {
-        param([ValidateSet(37,38)][int]$Id)
+        param([ValidateSet(37,38,39)][int]$Id)
         $backup=GO-ReadUsbBackup $Id
         if(-not $backup){throw 'No original experimental state was saved.'}
         $state=[ordered]@{}
@@ -1337,6 +1356,17 @@ namespace WindowsAcolyteInputV1 {
            Check={ $state=GO-GetExperimentState 38; $target=GO-GetBitsExperimentTarget
                    @($target.Keys | Where-Object {$state[$_] -ne $target[$_]}).Count -eq 0 };
            Apply={ GO-ApplyCs2Experiment 38 }; Revert={ GO-ResetCs2Experiment 38 } }
+        @{ Id=39; Group="Memory"; Risk=1; NeedsReboot=$false; Optional=$true; Experimental=$true;
+           Label='Enable memory compression (experimental)';
+           SimpleShort='Enables Windows memory compression.';
+           SimpleLong='Windows can keep eligible memory pages compressed in RAM. The benefit depends on memory pressure and the workload. Compression also uses CPU time.';
+           Impact='Memory-pressure experiment. Gaming performance must be measured on your system.';
+           ShortDesc='Enable-MMAgent -MemoryCompression, equivalent to Enable-MMAgent -MC.';
+           LongDesc='Reads Get-MMAgent.MemoryCompression and changes only the MemoryCompression flag. The original state is saved before Apply and restored by Reset. APPLIED confirms the flag, not a measured FPS gain or the presence of compressed pages. Excluded from bulk selection. Other MMAgent features and page-file settings are unchanged.';
+           Available={ @(Get-Command -Name Get-MMAgent,Enable-MMAgent,Disable-MMAgent -ErrorAction SilentlyContinue).Count -eq 3 };
+           UnavailableReason='The required Windows MMAgent commands are unavailable.';
+           Check={ (GO-GetExperimentState 39).MemoryCompression };
+           Apply={ GO-ApplyCs2Experiment 39 }; Revert={ GO-ResetCs2Experiment 39 } }
     )
 
     # Relation notes remain available in details, review and Reset confirmations.
@@ -1681,7 +1711,7 @@ namespace WindowsAcolyteInputV1 {
             30='USBHUB3 suspend';31='USB root-hub power-off → Prevent'
             32='Filter Keys & shortcut → Off';33='Sticky Keys & shortcut → Off';34='USB selective suspend → Off (AC/DC)'
             35='Pointer acceleration → Off'
-            37='CEIP tasks → Off';38='BITS rate limit'
+            37='CEIP tasks → Off';38='BITS rate limit';39='Memory compression → On'
         }
         if($titles.ContainsKey([int]$Tweak.Id)){return $titles[[int]$Tweak.Id]}
         return $Tweak.Label

@@ -18,7 +18,7 @@ Only the latest stable release receives active security updates and vulnerabilit
 
 | Version | Supported |
 | ------- | --------- |
-| 2.1.17  | ✅ Yes     |
+| 2.1.18  | ✅ Yes     |
 | Earlier 2.1.x | ❌ No |
 | 2.0.x   | ❌ No      |
 | 1.9.x   | ❌ No      |
