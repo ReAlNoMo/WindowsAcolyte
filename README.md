@@ -14,7 +14,7 @@ Choose **Local installation** to keep the app on this PC, or **Online run** for 
 
 These commands install or update the app in `%LOCALAPPDATA%\WindowsAcolyte`, then launch it. Choose either the Website or GitHub command below. Both perform the same local installation.
 
-> Use a regular PowerShell window. Install PowerShell 7 with the system-wide Microsoft MSI or the official Microsoft Store package. The app requests Windows administrator approval.
+> Use a regular PowerShell window. If PowerShell 7 is missing, the starter offers to install the official Microsoft-signed 7.6 LTS MSI. Choose Yes and approve the Windows administrator prompt. After successful installation and verification, the selected WindowsAcolyte start continues automatically. Existing supported system-wide or official Store installations are reused.
 
 **Local installation via Website**
 
@@ -46,7 +46,7 @@ The `-OnlineRun` switch selects this mode. These commands download the app files
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ReAlNoMo/WindowsAcolyte/main/Start-WindowsAcolyte.ps1))) -OnlineRun
 ```
 
-Online mode verifies the release in a temporary administrator-protected directory under Program Files. The runner waits for the app to close before cleanup. Profiles, backups and logs use their persistent locations. A cleanup failure or detected reparse point leaves the directory in place and shows a warning.
+PowerShell 7 is a persistent system-wide prerequisite, including in Online mode. Missing PowerShell is offered for installation before launching the temporary app session. Accepting the offer installs it and then continues the Online start automatically. Online mode verifies the release in a temporary administrator-protected directory under Program Files. The runner waits for the app to close before cleanup. Profiles, backups and logs use their persistent locations. A cleanup failure or detected reparse point leaves the directory in place and shows a warning.
 
 ---
 
@@ -104,11 +104,11 @@ Online sessions retain profiles, backups and logs in their persistent locations.
 
 | Requirement | Details |
 |------------|--------|
-| 🟦 PowerShell | System-wide PowerShell 7 MSI or official Microsoft Store package. The starter also supports Windows PowerShell 5.1. |
+| 🟦 PowerShell | The Windows PowerShell 5.1-compatible starter offers to install missing PowerShell 7 system-wide, then continues startup automatically. An existing official Store installation is also supported. |
 | 🪟 Windows | 10 / 11 (WPF required) |
 | 🔐 Admin | The application requests administrator privileges at startup; Windows may show a UAC prompt. |
 
-**Current version:** `v2.1.18`
+**Current version:** `v2.1.19`
 
 ### Shared processing indicator
 
@@ -837,7 +837,7 @@ Register-PowerToolsModule `
 
 | Problem | Solution |
 |--------|---------|
-| PowerShell 7 missing | Install from aka.ms/powershell |
+| PowerShell 7 missing | The current starter offers installation and continues startup after successful setup and Windows administrator approval. If using an older installed starter, rerun a current Quick Start command. |
 | Command not found | Restart terminal |
 | ExecutionPolicy error | Use the documented per-process `-ExecutionPolicy Bypass` starter command; check organizational policy if it still fails. |
 | Modules missing | Check `/modules` folder |
@@ -862,7 +862,12 @@ Register-PowerToolsModule `
 
 # 📋 Version History
 
-## v2.1.18 (Current) - 2026-12-21
+## v2.1.19 (Current) - 2026-12-26
+- Offer Yes/No installation of missing PowerShell 7 from the current starter session using the latest official Microsoft-signed 7.6 LTS MSI for the Windows architecture, then automatically continue the selected start mode after successful verification.
+- Stage and validate the installer in an administrator-protected directory, serialize setup, handle cancellation/errors and verify the installed executable.
+- Compress the in-memory UAC runner to stay within Windows command-line limits. Use one supported PowerShell discovery path and report specific startup failures.
+
+## v2.1.18 - 2026-12-21
 - Add optional memory compression under Memory with an orange experimental suffix, MMAgent status checks, original-state backup and Reset.
 - Keep the new setting excluded from bulk selection and validate failure recovery in isolated tests.
 
@@ -1031,7 +1036,7 @@ MIT
 
 # 👤 Author
 **ReAlNoMo**
-Version 2.1.18 • December 2026
+Version 2.1.19 • December 2026
 
 ---
 

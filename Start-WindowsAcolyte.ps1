@@ -9,8 +9,8 @@ function Get-WAUJson {
 }
 
 function Save-WAUDownload {
-    param([string]$Uri, [string]$Path)
-    Invoke-WebRequest -Uri $Uri -OutFile $Path -UseBasicParsing -Headers @{'User-Agent'='WindowsAcolyte-Updater'; 'Cache-Control'='no-cache'} -TimeoutSec 60 -ErrorAction Stop | Out-Null
+    param([string]$Uri, [string]$Path, [int]$TimeoutSec = 60)
+    Invoke-WebRequest -Uri $Uri -OutFile $Path -UseBasicParsing -Headers @{'User-Agent'='WindowsAcolyte-Updater'; 'Cache-Control'='no-cache'} -TimeoutSec $TimeoutSec -ErrorAction Stop | Out-Null
 }
 
 function Test-WAUManagedPath {
@@ -198,18 +198,7 @@ function Sync-WAUInstallation {
 }
 
 function Find-WAUPowerShell7 {
-    $candidates = @()
-    if ($env:ProgramFiles) { $candidates += (Join-Path $env:ProgramFiles 'PowerShell/7/pwsh.exe') }
-    Get-Command pwsh.exe -All -ErrorAction SilentlyContinue | ForEach-Object { $candidates += $_.Source }
-    foreach ($candidate in $candidates | Select-Object -Unique) {
-        if ((Test-Path -LiteralPath $candidate) -and $candidate -notlike '*\.cache\codex-runtimes\*') {
-            try {
-                $major = & $candidate -NoProfile -Command '$PSVersionTable.PSVersion.Major' 2>$null
-                if ([int]([string]($major | Select-Object -First 1)) -ge 7) { return $candidate }
-            } catch {}
-        }
-    }
-    throw 'PowerShell 7 was not found. Install it from https://aka.ms/powershell.'
+    Find-WAUProtectedPowerShell7
 }
 
 function Test-WAUAdministrator {
@@ -219,18 +208,115 @@ function Test-WAUAdministrator {
 }
 
 function Find-WAUProtectedPowerShell7 {
+    param([switch]$Optional)
     $programFiles = [Environment]::GetFolderPath('ProgramFiles')
     $msi = Join-Path $programFiles 'PowerShell\7\pwsh.exe'
-    if ([IO.File]::Exists($msi)) { return $msi }
-
+    $candidates = @($msi)
     $package = Get-AppxPackage -Name Microsoft.PowerShell -ErrorAction SilentlyContinue |
         Where-Object { $_.PublisherId -eq '8wekyb3d8bbwe' -and $_.InstallLocation } |
         Sort-Object Version -Descending | Select-Object -First 1
     if ($package) {
         $exe = Join-Path $package.InstallLocation 'pwsh.exe'
-        if ([IO.File]::Exists($exe)) { return $exe }
+        $candidates += $exe
     }
-    throw 'Install PowerShell 7 for all users with the Microsoft MSI, or install the official Microsoft Store package for the account approving elevation.'
+    foreach ($candidate in $candidates) {
+        if ([IO.File]::Exists($candidate)) {
+            try {
+                $major = & $candidate -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.Major' 2>$null
+                if ($LASTEXITCODE -eq 0 -and [int]([string]($major | Select-Object -First 1)) -ge 7) { return $candidate }
+            } catch {}
+        }
+    }
+    if (-not $Optional) { throw 'A working system-wide PowerShell 7 installation or official Microsoft Store package was not found.' }
+}
+
+function Install-WAUPowerShell7 {
+    if (-not (Test-WAUAdministrator)) { throw 'PowerShell installation requires administrator approval.' }
+    $mutex = [Threading.Mutex]::new($false, 'Global\WindowsAcolyte-PowerShellSetup')
+    $locked = $false
+    $session = $null
+    $setupForm = $null
+    try {
+        try { $locked = $mutex.WaitOne(30000) } catch [Threading.AbandonedMutexException] { $locked = $true }
+        if (-not $locked) { throw 'Another PowerShell installation is in progress. Retry shortly.' }
+        if (Find-WAUProtectedPowerShell7 -Optional) { return }
+        Add-Type -AssemblyName System.Windows.Forms
+        $setupForm = New-Object System.Windows.Forms.Form
+        $setupForm.Text = 'WindowsAcolyte - Installing PowerShell 7'
+        $setupForm.Width = 560; $setupForm.Height = 145
+        $setupForm.StartPosition = 'CenterScreen'
+        $setupForm.ControlBox = $false
+        $label = New-Object System.Windows.Forms.Label
+        $label.Dock = 'Fill'; $label.Padding = 20
+        $label.Text = 'Downloading and installing the official Microsoft PowerShell 7 package. Please wait...'
+        $setupForm.Controls.Add($label)
+        $setupForm.Show()
+        $setupForm.Refresh()
+        $architecture = $env:PROCESSOR_ARCHITEW6432
+        if (-not $architecture) { $architecture = $env:PROCESSOR_ARCHITECTURE }
+        $architecture = switch ($architecture) {
+            'AMD64' { 'x64' }
+            'ARM64' { 'arm64' }
+            'x86' { 'x86' }
+            default { throw 'Unsupported Windows architecture for automatic PowerShell installation.' }
+        }
+        # 7.6 LTS supplies the system-wide MSI required by this bootstrap.
+        $releases = Get-WAUJson 'https://api.github.com/repos/PowerShell/PowerShell/releases?per_page=100'
+        $release = $releases | Where-Object { -not $_.draft -and -not $_.prerelease -and $_.tag_name -match '\Av7\.6\.\d+\z' } |
+            Sort-Object { [version]$_.tag_name.Substring(1) } -Descending | Select-Object -First 1
+        if (-not $release) { throw 'The official PowerShell 7.6 LTS installer could not be resolved.' }
+        $version = $release.tag_name.Substring(1)
+        $name = "PowerShell-$version-win-$architecture.msi"
+        $asset = @($release.assets | Where-Object name -eq $name)
+        if ($asset.Count -ne 1) { throw "The official PowerShell installer is unavailable for $architecture." }
+        $session = New-WAUProtectedSession
+        $installer = Join-Path $session $name
+        Save-WAUDownload "https://github.com/PowerShell/PowerShell/releases/download/v$version/$name" $installer -TimeoutSec 300
+        $signature = Get-AuthenticodeSignature -LiteralPath $installer -ErrorAction Stop
+        if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate -or
+            $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -ne 'Microsoft Corporation') {
+            throw 'PowerShell installer signature validation failed. Installation was blocked.'
+        }
+        $arguments = @('/i', ('"' + $installer + '"'), '/qn', '/norestart', 'ALLUSERS=1', 'ADD_PATH=1', 'ENABLE_PSREMOTING=0')
+        $process = Start-Process -FilePath (Join-Path ([Environment]::SystemDirectory) 'msiexec.exe') -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru -ErrorAction Stop
+        if ($process.ExitCode -eq 1602) { throw 'PowerShell installation was cancelled.' }
+        if ($process.ExitCode -eq 1618) { throw 'Windows Installer is busy with another installation. Retry when it finishes.' }
+        if ($process.ExitCode -notin @(0,3010)) { throw "PowerShell installation failed with Windows Installer code $($process.ExitCode)." }
+        if (-not (Find-WAUProtectedPowerShell7 -Optional)) {
+            throw 'PowerShell installation completed, but PowerShell 7 could not be started. Restart Windows if requested, then retry.'
+        }
+    } finally {
+        if ($setupForm) { $setupForm.Dispose() }
+        if ($session) { Remove-WAUProtectedSession $session }
+        if ($locked) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
+    }
+}
+
+function Confirm-WAUPowerShell7Installation {
+    Add-Type -AssemblyName System.Windows.Forms
+    $message = "WindowsAcolyte requires PowerShell 7.`n`nInstall the official Microsoft PowerShell 7.6 LTS package for all users now? Windows may request administrator approval.`n`nAfter a successful installation, WindowsAcolyte will continue automatically."
+    $choice = [System.Windows.Forms.MessageBox]::Show(
+        [System.Windows.Forms.IWin32Window]$script:WAUForm,
+        $message, 'WindowsAcolyte - Install PowerShell 7',
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Question,
+        [System.Windows.Forms.MessageBoxDefaultButton]::Button2)
+    return $choice -eq [System.Windows.Forms.DialogResult]::Yes
+}
+
+function Initialize-WAUPowerShell7 {
+    $pwsh = Find-WAUProtectedPowerShell7 -Optional
+    if (-not $pwsh) {
+        if (-not (Confirm-WAUPowerShell7Installation)) {
+            throw 'PowerShell 7 installation was declined. WindowsAcolyte was not started. Run the same command again when you are ready to install.'
+        }
+        Set-WAUStatus 'PowerShell 7 is missing. Installing the official Microsoft package (administrator approval required)...'
+        if (Test-WAUAdministrator) { Install-WAUPowerShell7 }
+        else { Invoke-WAUProtectedStart -PowerShellOnly }
+        $pwsh = Find-WAUProtectedPowerShell7
+    }
+    return $pwsh
 }
 
 function New-WAUProtectedSession {
@@ -278,7 +364,7 @@ function Remove-WAUProtectedSession {
 function Invoke-WAUProtectedSession {
     param([string]$Revision, [string]$CachePath)
     if (-not (Test-WAUAdministrator)) { throw 'The protected app requires administrator approval.' }
-    $pwsh = Find-WAUProtectedPowerShell7
+    $pwsh = Initialize-WAUPowerShell7
     $release = Get-WAURelease -Revision $Revision
     $session = New-WAUProtectedSession
     try {
@@ -317,12 +403,15 @@ function Invoke-WAUProtectedSession {
 }
 
 function Invoke-WAUProtectedStart {
-    param([string]$Revision, [string]$CachePath)
+    param([string]$Revision, [string]$CachePath, [switch]$PowerShellOnly)
     if ($Revision -and $Revision -notmatch '\A[0-9a-f]{40}\z') { throw 'Invalid release commit ID.' }
     # Pass the loaded runner across UAC without elevating a user-writable script path.
-    $names = @('Get-WAUJson','Save-WAUDownload','Test-WAUManagedPath','Get-WAUBlobHash','Get-WAURelease',
-        'Test-WAUStagedScripts','Test-WAUAdministrator','Find-WAUProtectedPowerShell7',
-        'New-WAUProtectedSession','Remove-WAUProtectedSession','Invoke-WAUProtectedSession')
+    $names = @('Get-WAUJson','Save-WAUDownload','Test-WAUAdministrator','Find-WAUProtectedPowerShell7',
+        'New-WAUProtectedSession','Remove-WAUProtectedSession','Install-WAUPowerShell7')
+    if (-not $PowerShellOnly) {
+        $names += @('Test-WAUManagedPath','Get-WAUBlobHash','Get-WAURelease','Test-WAUStagedScripts',
+            'Set-WAUStatus','Confirm-WAUPowerShell7Installation','Initialize-WAUPowerShell7','Invoke-WAUProtectedSession')
+    }
     $definitions = foreach ($name in $names) {
         "function $name {" + (Get-Command $name -CommandType Function).Definition + [Environment]::NewLine + '}'
     }
@@ -335,7 +424,8 @@ $env:PSModulePath = [IO.Path]::Combine($PSHOME,'Modules')
 '@
     $command += [Environment]::NewLine + ($definitions -join [Environment]::NewLine) + [Environment]::NewLine
     $cacheArgument = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($CachePath))
-    $command += "try { Invoke-WAUProtectedSession -Revision '$Revision' -CachePath ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$cacheArgument'))) }"
+    if ($PowerShellOnly) { $command += 'try { Install-WAUPowerShell7 }' }
+    else { $command += "try { Invoke-WAUProtectedSession -Revision '$Revision' -CachePath ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$cacheArgument'))) }" }
     $command += @'
  catch {
     Add-Type -AssemblyName System.Windows.Forms
@@ -343,7 +433,23 @@ $env:PSModulePath = [IO.Path]::Combine($PSHOME,'Modules')
     exit 71
 }
 '@
-    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+    # Compress the in-memory runner to stay below Windows' command-line limit.
+    $buffer = [IO.MemoryStream]::new()
+    $gzip = [IO.Compression.GZipStream]::new($buffer, [IO.Compression.CompressionMode]::Compress, $true)
+    $bytes = [Text.Encoding]::UTF8.GetBytes($command)
+    $gzip.Write($bytes, 0, $bytes.Length)
+    $gzip.Dispose()
+    $payload = [Convert]::ToBase64String($buffer.ToArray())
+    $buffer.Dispose()
+    $wrapper = "`$payload='$payload';" + @'
+
+$stream = [IO.MemoryStream]::new([Convert]::FromBase64String($payload))
+$gzip = [IO.Compression.GZipStream]::new($stream,[IO.Compression.CompressionMode]::Decompress)
+$reader = [IO.StreamReader]::new($gzip)
+try { & ([scriptblock]::Create($reader.ReadToEnd())) }
+finally { $reader.Dispose(); $stream.Dispose() }
+'@
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($wrapper))
     $systemDirectory = [Environment]::SystemDirectory
     if ([Environment]::Is64BitOperatingSystem -and -not [Environment]::Is64BitProcess) {
         $systemDirectory = Join-Path ([Environment]::GetFolderPath('Windows')) 'Sysnative'
@@ -351,8 +457,15 @@ $env:PSModulePath = [IO.Path]::Combine($PSHOME,'Modules')
     $hostPath = Join-Path $systemDirectory 'WindowsPowerShell\v1.0\powershell.exe'
     if ($script:WAUForm) { $script:WAUForm.Hide() }
     $arguments = @('-NoProfile','-NonInteractive','-STA','-EncodedCommand',$encoded)
-    $process = Start-Process -FilePath $hostPath -WorkingDirectory ([Environment]::GetFolderPath('Windows')) -Verb RunAs -WindowStyle Hidden -ArgumentList $arguments -Wait -PassThru -ErrorAction Stop
-    if ($process.ExitCode -eq 71) { exit 1 }
+    try {
+        $process = Start-Process -FilePath $hostPath -WorkingDirectory ([Environment]::GetFolderPath('Windows')) -Verb RunAs -WindowStyle Hidden -ArgumentList $arguments -Wait -PassThru -ErrorAction Stop
+    } catch [System.ComponentModel.Win32Exception] {
+        if ($_.Exception.NativeErrorCode -eq 1223) { throw 'Administrator approval was cancelled. WindowsAcolyte was not started.' }
+        throw
+    } finally {
+        if ($script:WAUForm -and $PowerShellOnly) { $script:WAUForm.Show() }
+    }
+    if ($process.ExitCode -eq 71) { throw 'The administrator process reported a startup or PowerShell installation failure. See its error message for details.' }
     if ($process.ExitCode -ne 0) { throw "WindowsAcolyte exited with code $($process.ExitCode)." }
 }
 
@@ -361,6 +474,8 @@ function Invoke-WAULocalStart {
     if (Test-WAUAdministrator) {
         throw 'Run installation or update-only from a regular PowerShell window. The app requests elevation separately.'
     }
+    $null = Initialize-WAUPowerShell7
+    Set-WAUStatus 'Checking GitHub for the latest WindowsAcolyte version...'
     $result = Sync-WAUInstallation -InstallPath $InstallPath
     if ($OnlyUpdate) { return $result }
     Invoke-WAUProtectedStart -Revision $result.Revision -CachePath $InstallPath
@@ -397,7 +512,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         else { Invoke-WAULocalStart -InstallPath (Join-Path $env:LOCALAPPDATA 'WindowsAcolyte') -OnlyUpdate:$UpdateOnly }
     } catch {
         if ($UpdateOnly) { Write-Error $_; exit 1 }
-        [System.Windows.Forms.MessageBox]::Show("Online check or update failed. WindowsAcolyte was not started.`n`n$($_.Exception.Message)`n`nCheck your internet connection and try again.", 'WindowsAcolyte - Start blocked', 'OK', 'Error') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("WindowsAcolyte could not start.`n`n$($_.Exception.Message)", 'WindowsAcolyte - Start blocked', 'OK', 'Error') | Out-Null
         exit 1
     } finally {
         if ($script:WAUForm) { $script:WAUForm.Dispose() }

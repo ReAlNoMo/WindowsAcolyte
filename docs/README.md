@@ -1,6 +1,6 @@
 # WindowsAcolyte - Project Overview
 
-Current version: `v2.1.18` (2026-12-21).
+Current version: `v2.1.19` (2026-12-26).
 
 This overview accompanies the [main README](https://github.com/ReAlNoMo/WindowsAcolyte/blob/main/README.md). Paths below are relative to the Git repository root. The local workspace also keeps a matching copy of this overview one directory above the checkout.
 
@@ -75,7 +75,7 @@ The installer name used in older documentation, `install.ps1`, is no longer pres
 
 ## Installation and CLI
 
-Install PowerShell 7 with the system-wide Microsoft MSI or the official Store package. Run installation and update-only commands from a regular PowerShell window.
+Run installation and update-only commands from a regular PowerShell window. The starter reuses a working system-wide PowerShell 7 or official Store package. If missing, a Yes/No dialog offers to install the latest available Microsoft-signed PowerShell 7.6 LTS MSI for the Windows architecture (x64, ARM64 or x86). After Yes, Windows requests administrator approval; the installer is downloaded into a protected directory, signature-checked, awaited and cleaned up. Setup is serialized across concurrent starts. The executable is verified through its full path before startup continues, including after MSI code 3010 (restart required). Declining the offer, failed validation, denied elevation, unavailable packages or installer errors block startup with a specific message. After successful setup, the originally selected local or Online start continues automatically from the same starter session. PowerShell is installed system-wide and persists for Online sessions as well. The MSI source is the official PowerShell GitHub release; 7.6 LTS is selected because PowerShell 7.7 no longer provides MSI packages.
 
 ```powershell
 irm https://windowsacolyte.de | iex
@@ -111,7 +111,7 @@ Perform the identical online check/update without launching the app:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -STA -File "$env:LOCALAPPDATA\WindowsAcolyte\Start-WindowsAcolyte.ps1" -UpdateOnly
 ```
 
-`-OnlineInstaller` is retained for existing links and uses the permanent update-and-start path. `-OnlineRun` starts a verified temporary session and waits for the elevated app to exit before cleanup. There is no offline bypass option. `-UpdateOnly` reports the revision and changed/removed file counts; it exits with an error if the check fails.
+`-OnlineInstaller` is retained for existing links and uses the permanent update-and-start path. `-OnlineRun` starts a verified temporary session and waits for the elevated app to exit before cleanup. There is no offline bypass option. `-UpdateOnly` also offers to install the prerequisite when missing, with administrator approval, then reports the revision and changed/removed file counts; it exits with an error if the check fails.
 
 Developer launch of the checkout from an administrator PowerShell 7 session
 
@@ -161,6 +161,7 @@ pwsh -NoProfile -STA -File .\tests\Test-RecommendedTools.ps1
 pwsh -NoProfile -STA -File .\tests\Test-ThemeColors.ps1
 pwsh -NoProfile -STA -File .\tests\Test-DesktopShortcutCreator.ps1
 pwsh -NoProfile -File .\tests\Test-OnlineRun.ps1
+powershell.exe -NoProfile -File .\tests\Test-PowerShellBootstrap.ps1
 pwsh -NoProfile -File .\tests\Test-LocalUpdater.ps1
 powershell.exe -NoProfile -File .\tests\Test-LocalUpdater.ps1
 ```
@@ -177,7 +178,7 @@ Before declaring work finished, review the app/UI version and current-version te
 
 - **First launch after updating from 2.1.1 or earlier** An older local starter can update the installation before it learns the new launch path. Rerun the updated starter or use a current online shortcut.
 - **Startup blocked:** check connectivity to GitHub, proxy/firewall and API rate limits, then retry. A failed online check deliberately does not start an older app silently.
-- **PowerShell 7 missing:** install it from [Microsoft](https://aka.ms/powershell), then retry the same desktop link.
+- **PowerShell 7 missing:** the current starter offers installation, requests Windows administrator approval after Yes, and automatically continues startup after verified setup. For an older installed starter that cannot update without PowerShell 7, rerun a current Quick Start command. If setup fails, follow the specific error or install the supported package from [Microsoft](https://aka.ms/powershell).
 - **Module missing:** check the installed module file, last verified revision, registration and JSONL error log. Modules are loaded when the app starts; close and reopen an already running app after synchronization.
 - **Locked destination:** close the process holding that file and retry. A failed update must not start the app; incomplete rollback reports its retained recovery directory.
 - **No longer needed:** use the relevant Reset/Restore action before uninstalling if you want original system settings restored. Deleting the app does not undo registry, device, input or power-plan changes.

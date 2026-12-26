@@ -12,6 +12,11 @@ $script:downloads = 0
 $script:launches = 0
 $script:syncs = 0
 $script:handoffs = 0
+$script:hasPowerShell = $true
+$script:acceptInstall = $true
+$script:installOffers = 0
+$script:dependencyInstalls = 0
+$script:parserHost = (Get-Command pwsh.exe -ErrorAction Stop).Source
 
 function Test-WAUAdministrator { $script:admin }
 function Sync-WAUInstallation {
@@ -26,7 +31,14 @@ function Start-Process {
         throw 'The protected handoff must await an elevated in-memory runner'
     }
     if ($FilePath -notmatch '\\WindowsPowerShell\\v1\.0\\powershell\.exe$') { throw 'Wrong elevation host' }
-    $script:command = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($ArgumentList[-1]))
+    $wrapper = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($ArgumentList[-1]))
+    $tokens=$null; $errors=$null
+    $null=[Management.Automation.Language.Parser]::ParseInput($wrapper,[ref]$tokens,[ref]$errors)
+    if ($errors.Count) { throw 'Invalid compressed UAC wrapper' }
+    if ($wrapper -notmatch '\A\$payload=''([A-Za-z0-9+/=]+)'';') { throw 'Missing compressed UAC payload' }
+    $stream = [IO.MemoryStream]::new([Convert]::FromBase64String($Matches[1]))
+    $reader = [IO.StreamReader]::new([IO.Compression.GZipStream]::new($stream,[IO.Compression.CompressionMode]::Decompress))
+    try { $script:command = $reader.ReadToEnd() } finally { $reader.Dispose(); $stream.Dispose() }
     if (($ArgumentList -join ' ').Length -gt 30000) { throw 'Encoded runner exceeds the Windows command line limit' }
     $tokens=$null; $errors=$null
     $null=[Management.Automation.Language.Parser]::ParseInput($script:command,[ref]$tokens,[ref]$errors)
@@ -34,7 +46,20 @@ function Start-Process {
     $script:handoffs++
     return [pscustomobject]@{ExitCode=0}
 }
-function Find-WAUProtectedPowerShell7 { 'Invoke-TestApp' }
+function Find-WAUProtectedPowerShell7 {
+    param([switch]$Optional)
+    if ($script:hasPowerShell) { return 'Invoke-TestApp' }
+    if (-not $Optional) { throw 'Fixture PowerShell missing' }
+}
+function Confirm-WAUPowerShell7Installation {
+    $script:installOffers++
+    return $script:acceptInstall
+}
+function Install-WAUPowerShell7 {
+    if (-not $script:admin) { throw 'Dependency installation must be elevated' }
+    $script:dependencyInstalls++
+    $script:hasPowerShell = $true
+}
 function Get-WAURelease {
     param($Revision)
     if ($Revision -ne $expectedRevision) { throw 'Revision is not pinned' }
@@ -59,6 +84,11 @@ function Save-WAUDownload {
     if ($script:downloadMode -eq 'corrupt') { [IO.File]::AppendAllText($Path,'corrupt') }
 }
 function Invoke-TestApp {
+    if ($args -contains '-EncodedCommand') {
+        & $script:parserHost @args
+        $global:LASTEXITCODE = $LASTEXITCODE
+        return
+    }
     $script:launches++
     if (-not (Test-Path -LiteralPath $session -PathType Container)) { throw 'Runtime missing during app execution' }
     if ((Get-WAUBlobHash (Join-Path $session 'WindowsAcolyte.ps1')) -ne (Get-WAUBlobHash $fixture)) {
@@ -77,6 +107,8 @@ try {
     [IO.File]::WriteAllText((Join-Path $cache 'modules/Extra.ps1'),'throw "unexpected module"')
 
     Invoke-WAUOnlineRun
+    if ($script:command -notmatch 'function Confirm-WAUPowerShell7Installation' -or
+        $script:command -notmatch 'function Initialize-WAUPowerShell7') { throw 'Online runner is missing the prerequisite installation flow' }
     if ($script:syncs -ne 0 -or $script:command -notmatch "Invoke-WAUProtectedSession -Revision ''" -or $script:command -notmatch "FromBase64String\(''\)") { throw 'Online launch tried to use the permanent cache' }
     $null = Invoke-WAULocalStart -InstallPath $cache -OnlyUpdate
     if ($script:handoffs -ne 1 -or $script:syncs -ne 1) { throw 'Update-only requested elevation' }
@@ -106,6 +138,23 @@ try {
         if (-not $blocked -or $script:launches -ne 2 -or (Test-Path -LiteralPath $session)) { throw "Failure mode $mode did not block startup and clean up" }
     }
     'PASS: Failed and corrupt downloads block execution and clean up the isolated runtime'
+    $script:downloadMode = 'ok'
+    $script:hasPowerShell = $false
+    $script:acceptInstall = $false
+    $declined = $false
+    try { Invoke-WAUProtectedSession -Revision $expectedRevision }
+    catch {
+        if ($_.Exception.Message -notmatch 'installation was declined') { throw }
+        $declined = $true
+    }
+    if (-not $declined -or $script:launches -ne 2 -or $script:dependencyInstalls -ne 0) {
+        throw 'Declined prerequisite installation reached the application'
+    }
+    $script:acceptInstall = $true
+    Invoke-WAUProtectedSession -Revision $expectedRevision
+    if ($script:installOffers -ne 2 -or $script:dependencyInstalls -ne 1 -or $script:launches -ne 3 -or
+        (Test-Path -LiteralPath $session)) { throw 'Successful prerequisite installation did not automatically launch and clean up the app session' }
+    'PASS: Online prerequisite offer supports refusal and automatically launches the app after accepted installation'
 } finally {
     $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
     $resolved = [IO.Path]::GetFullPath($testRoot)
